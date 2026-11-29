@@ -1,8 +1,9 @@
+import type { ArchitectureFile } from "../lib/arch.ts";
 import { createReport, type ReportInput } from "../lib/report.ts";
 import type { SecurityFile } from "../lib/security.ts";
 import type { CommitHistoryEntry, TreeNode } from "../lib/types/github.ts";
 
-const maxBodyBytes = 2_000_000;
+const maxBodyBytes = 4_000_000;
 const responseHeaders = {
   "Cache-Control": "no-store",
   "Content-Type": "application/json; charset=utf-8",
@@ -106,6 +107,20 @@ function validateSecurityFiles(value: unknown): asserts value is SecurityFile[] 
   if (total > 1_500_000) reject(413, "Security files are too large");
 }
 
+function validateArchitectureFiles(value: unknown): asserts value is ArchitectureFile[] {
+  if (!Array.isArray(value) || value.length > 12) reject(400, "Architecture files are invalid");
+  let total = 0;
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
+      reject(400, "Architecture files are invalid");
+    const file = candidate as Record<string, unknown>;
+    if (!text(file.path, 500) || typeof file.content !== "string" || file.content.length > 100_000)
+      reject(400, "Architecture files are invalid");
+    total += file.content.length;
+  }
+  if (total > 1_200_000) reject(413, "Architecture files are too large");
+}
+
 async function parseInput(request: Request): Promise<ReportInput> {
   const value = await readBody(request);
   if (!value || typeof value !== "object" || Array.isArray(value)) reject(400, "Analysis input is invalid");
@@ -119,12 +134,14 @@ async function parseInput(request: Request): Promise<ReportInput> {
   validateLanguages(input.languages);
   validateCommits(input.commits);
   validateSecurityFiles(input.securityFiles);
+  validateArchitectureFiles(input.architectureFiles);
   return {
     repository: input.repository,
     tree: input.tree,
     languages: input.languages,
     commits: input.commits,
     securityFiles: input.securityFiles,
+    architectureFiles: input.architectureFiles,
   };
 }
 

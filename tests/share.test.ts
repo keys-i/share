@@ -147,11 +147,13 @@ test("App shares authorize admins without storing credentials and isolate reposi
         languages: { TypeScript: 120 },
         commits: [{ sha: "commit", message: "feat: test", author: "Test", date: new Date().toISOString() }],
         securityFiles: [{ path: "src/server.ts", content: "export const safe = true;" }],
+        architectureFiles: [{ path: "src/server.ts", content: "export const safe = true;" }],
       }),
     });
     assert.equal(analysis.status, 200);
     const report = await analysis.json();
     assert.ok(report.systemMap.zones.length > 0);
+    assert.equal(report.systemMap.graph.modules.length, 1);
     assert.match(report.genome.serial, /^[A-Z0-9]{6}$/);
     assert.equal(calls, 0);
     const { state } = await authorize();

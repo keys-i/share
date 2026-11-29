@@ -44,7 +44,15 @@ const workspaces = [
   colour: string;
 }>;
 
-const emptyMap: SystemMap = { zones: [], entryPoints: [], boundaries: [] };
+const emptyGraph = {
+  containers: [],
+  components: [],
+  modules: [],
+  containerEdges: [],
+  componentEdges: [],
+  moduleEdges: [],
+};
+const emptyMap: SystemMap = { zones: [], entryPoints: [], boundaries: [], graph: emptyGraph };
 
 export function RepositoryInsights({
   repo,
@@ -53,6 +61,7 @@ export function RepositoryInsights({
   languages,
   recentCommits,
   securityFiles,
+  architectureFiles,
   isSecurityLoading,
   securityError,
   isLoading,
@@ -71,8 +80,9 @@ export function RepositoryInsights({
         .join("|"),
       recentCommits.map(({ sha }) => sha).join("|"),
       securityFiles.map(({ path, content }) => `${path}:${content.length}`).join("|"),
+      architectureFiles.map(({ path, content }) => `${path}:${content.length}`).join("|"),
     ],
-    [repo.fullName, tree, languages, recentCommits, securityFiles],
+    [repo.fullName, tree, languages, recentCommits, securityFiles, architectureFiles],
   );
   const reportQuery = useQuery({
     queryKey: ["repository-report", ...reportKey],
@@ -83,6 +93,7 @@ export function RepositoryInsights({
         languages,
         commits: recentCommits,
         securityFiles,
+        architectureFiles,
       }),
     enabled: !isLoading,
     staleTime: Number.POSITIVE_INFINITY,

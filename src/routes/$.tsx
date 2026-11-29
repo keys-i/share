@@ -12,6 +12,7 @@ import { RepoErrorBoundary } from "@/components/repo-error-boundary";
 import { RepoPending } from "@/components/repo-pending";
 import { RepositoryInsights } from "@/components/repository-insights";
 import { Button } from "@/components/ui/button";
+import { type ArchitectureFile, selectArchitectureFiles } from "@/lib/arch";
 import { CACHE_FIVE_MINUTES, CACHE_TEN_MINUTES } from "@/lib/constants";
 import {
   getBranches,
@@ -30,7 +31,7 @@ import { RateLimitError } from "@/lib/github/api";
 import { useRateLimit } from "@/lib/github/rate-limit";
 import { defaultLocale, loadLocale } from "@/lib/localization";
 import { parseProfilePath, parseRepoPath } from "@/lib/route-utils";
-import { type SecurityFile, selectSecurityFiles } from "@/lib/security";
+import { selectSecurityFiles } from "@/lib/security";
 import { normalizeShareId, repositoryShortcut, resolveSharedRepo } from "@/lib/shares";
 import { findNode } from "@/lib/tree-utils";
 import type { TreeNode } from "@/lib/types/github";
@@ -353,30 +354,51 @@ function RepositoryBrowser() {
     retry: false,
   });
   const securityTargets = React.useMemo(() => selectSecurityFiles(insightsTree?.tree ?? []), [insightsTree?.tree]);
+  const architectureTargets = React.useMemo(
+    () => selectArchitectureFiles(insightsTree?.tree ?? []),
+    [insightsTree?.tree],
+  );
+  const analysisTargets = React.useMemo(() => {
+    const nodes = new Map([...securityTargets, ...architectureTargets].map((node) => [node.path, node]));
+    return [...nodes.values()];
+  }, [securityTargets, architectureTargets]);
   const {
-    data: insightsSecurityFiles = [],
-    isLoading: isInsightsSecurityLoading,
-    error: insightsSecurityError,
+    data: insightSources = [],
+    isLoading: areInsightSourcesLoading,
+    error: insightSourcesError,
   } = useQuery({
     queryKey: [
-      "getSecuritySources",
+      "getAnalysisSources",
       owner,
       repo,
       currentBranch,
-      securityTargets.map(({ path, sha }) => `${path}:${sha}`).join("|"),
+      analysisTargets.map(({ path, sha }) => `${path}:${sha}`).join("|"),
       githubToken,
     ],
     queryFn: () =>
       Promise.all(
-        securityTargets.map(async ({ path }) => ({
+        analysisTargets.map(async ({ path }) => ({
           path,
           content: await getFileSource(owner, repo, path, currentBranch as string, githubToken),
         })),
-      ) satisfies Promise<SecurityFile[]>,
-    enabled: Boolean(isInsightsView && currentBranch && owner && repo && repoInfo && securityTargets.length),
+      ) satisfies Promise<ArchitectureFile[]>,
+    enabled: Boolean(isInsightsView && currentBranch && owner && repo && repoInfo && analysisTargets.length),
     staleTime: CACHE_TEN_MINUTES,
     retry: false,
   });
+  const securityPaths = React.useMemo(() => new Set(securityTargets.map(({ path }) => path)), [securityTargets]);
+  const architecturePaths = React.useMemo(
+    () => new Set(architectureTargets.map(({ path }) => path)),
+    [architectureTargets],
+  );
+  const insightsSecurityFiles = React.useMemo(
+    () => insightSources.filter(({ path }) => securityPaths.has(path)),
+    [insightSources, securityPaths],
+  );
+  const insightsArchitectureFiles = React.useMemo(
+    () => insightSources.filter(({ path }) => architecturePaths.has(path)),
+    [insightSources, architecturePaths],
+  );
 
   // Handle branch change - navigate to tree view of root with new branch
   const handleBranchChange = React.useCallback(
@@ -512,7 +534,7 @@ function RepositoryBrowser() {
     isRateLimitErr(fileError as Error | null) ||
     isRateLimitErr(directoryError as Error | null) ||
     isRateLimitErr(insightsTreeError as Error | null) ||
-    isRateLimitErr(insightsSecurityError as Error | null) ||
+    isRateLimitErr(insightSourcesError as Error | null) ||
     hasTreeMutationRateLimitError;
 
   // Show loading state while fetching initial data for unauthenticated users
@@ -652,8 +674,9 @@ function RepositoryBrowser() {
           languages={insightsLanguages}
           recentCommits={insightsActivity?.commits ?? []}
           securityFiles={insightsSecurityFiles}
-          isSecurityLoading={isInsightsTreeLoading || isInsightsSecurityLoading}
-          securityError={insightsSecurityError?.message}
+          architectureFiles={insightsArchitectureFiles}
+          isSecurityLoading={isInsightsTreeLoading || areInsightSourcesLoading}
+          securityError={insightSourcesError?.message}
           isLoading={isInsightsTreeLoading || isInsightsActivityLoading}
           onOpenPath={handleInsightPath}
         />

@@ -113,13 +113,13 @@ function buildCard({
     glow: "#dbeafe",
     flavour: "Builds a navigable world from real paths and responsibility boundaries.",
     stats: [
-      { label: "layers", value: String(architecture.length) },
+      { label: "areas", value: String(architecture.length) },
       { label: "files", value: String(treeStats.files) },
       { label: "folders", value: String(treeStats.folders) },
     ],
     moves: [
       {
-        name: "System map",
+        name: "Component map",
         power: `+${architecture.length}`,
         detail: "Turns repository roots into explorable neighbourhoods",
       },

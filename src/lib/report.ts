@@ -1,4 +1,4 @@
-import { buildSystemMap, type SystemMap } from "./arch.ts";
+import { type ArchitectureFile, buildSystemMap, type SystemMap } from "./arch.ts";
 import { buildRepositoryBrief, type RepositoryBrief } from "./brief.ts";
 import { type CardGenome, forgeCard } from "./card.ts";
 import {
@@ -21,6 +21,7 @@ export type ReportInput = {
   languages: Record<string, number>;
   commits: CommitHistoryEntry[];
   securityFiles: SecurityFile[];
+  architectureFiles: ArchitectureFile[];
 };
 
 export type RepoReport = {
@@ -38,7 +39,7 @@ export type RepoReport = {
 /** Build one deterministic report from bounded repository evidence */
 export function createReport(input: ReportInput): RepoReport {
   const architecture = buildArchitecture(input.tree);
-  const systemMap = buildSystemMap(input.tree);
+  const systemMap = buildSystemMap(input.tree, input.architectureFiles);
   const treeStats = summariseTree(input.tree);
   const streak = calculateActivityStreak(input.commits);
   const composition = analyseComposition(input.languages);

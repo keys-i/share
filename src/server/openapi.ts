@@ -199,7 +199,7 @@ export const openapi = {
       AnalysisInput: {
         type: "object",
         additionalProperties: false,
-        required: ["repository", "tree", "languages", "commits", "securityFiles"],
+        required: ["repository", "tree", "languages", "commits", "securityFiles", "architectureFiles"],
         properties: {
           repository: { type: "string", pattern: "^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" },
           tree: { type: "array", maxItems: 5000, items: { $ref: "#/components/schemas/TreeNode" } },
@@ -210,6 +210,11 @@ export const openapi = {
           },
           commits: { type: "array", maxItems: 100, items: { $ref: "#/components/schemas/Commit" } },
           securityFiles: { type: "array", maxItems: 16, items: { $ref: "#/components/schemas/SecurityFile" } },
+          architectureFiles: {
+            type: "array",
+            maxItems: 12,
+            items: { $ref: "#/components/schemas/ArchitectureFile" },
+          },
         },
       },
       TreeNode: {
@@ -241,6 +246,15 @@ export const openapi = {
         properties: {
           path: { type: "string", maxLength: 500 },
           content: { type: "string", maxLength: 200000 },
+        },
+      },
+      ArchitectureFile: {
+        type: "object",
+        additionalProperties: false,
+        required: ["path", "content"],
+        properties: {
+          path: { type: "string", maxLength: 500 },
+          content: { type: "string", maxLength: 100000 },
         },
       },
       AnalysisReport: {
