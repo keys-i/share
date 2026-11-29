@@ -21,21 +21,21 @@ afterEach(() => {
 });
 
 describe("landing page", () => {
-  it("prefills repository shortcuts and preserves an explicit public browser link", () => {
+  it("prefills repository shortcuts for analysis or private sharing", () => {
     render(<LandingPage content={content} initialRepository="octocat/Hello-World" />);
     expect(screen.getByRole("textbox", { name: "GitHub repository" })).toHaveValue("octocat/Hello-World");
-    expect(screen.getByRole("link", { name: "Browse this repository if it's public" })).toHaveAttribute(
-      "href",
-      "/octocat/Hello-World/tree",
-    );
+    expect(screen.getByRole("button", { name: "Analyse repository" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Sign in and create link" })).toBeEnabled();
   });
 
   it("explains sharing and links to the configured project source and self-hosting guide", async () => {
     vi.stubEnv("VITE_SOURCE_CODE_URL", "https://github.com/example/share");
     render(<LandingPage content={content} />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Share a private GitHub repository");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Understand any repository. Share private code safely.",
+    );
     expect(screen.getByRole("link", { name: "share.git home" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Not another GitHub stats page" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How it works" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Features" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Use cases" })).toBeInTheDocument();
@@ -64,6 +64,15 @@ describe("landing page", () => {
       resetScroll: false,
       viewTransition: true,
     });
+  });
+
+  it("opens repository intelligence without authentication", () => {
+    render(<LandingPage content={content} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "GitHub repository" }), {
+      target: { value: "https://github.com/octocat/Hello-World" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Analyse repository" }));
+    expect(navigate).toHaveBeenCalledWith({ href: "/octocat/Hello-World/insights" });
   });
 
   it("runs each scene only while visible and disconnects on unmount", () => {

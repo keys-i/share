@@ -13,10 +13,12 @@ import {
   Link2,
   LockKeyhole,
   MessageCircle,
+  ScanSearch,
   Server,
   ShieldCheck,
 } from "lucide-react";
 import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { InsightPreview } from "@/components/landing/preview";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,9 +56,6 @@ export function LandingPage({
   const selfHostingUrl = sourceCodeUrl
     ? `${sourceCodeUrl.replace(/\/$/, "")}/blob/main/docs/SELF_HOSTING.md`
     : "/self-hosting.md";
-  const publicRepositoryPath = repo
-    ? `/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/tree`
-    : "/facebook/react/tree";
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
@@ -91,6 +90,14 @@ export function LandingPage({
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!repo) {
+      setError("invalidRepository");
+      return;
+    }
+    void navigate({ href: `/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/insights` });
+  }
+
+  function handleShare() {
     if (!repo) {
       setError("invalidRepository");
       return;
@@ -181,15 +188,15 @@ export function LandingPage({
             <ul className="share-promises" aria-label={text.essentials}>
               <li>
                 <Check aria-hidden="true" />
-                {text.readOnly}
+                {text.architecture}
               </li>
               <li>
                 <Check aria-hidden="true" />
-                {text.expiry}
+                {text.repositoryDna}
               </li>
               <li>
                 <Check aria-hidden="true" />
-                {text.staysPrivate}
+                {text.readmeStudio}
               </li>
             </ul>
             <a href={`#${id}-how-it-works`} className="share-text-link">
@@ -274,53 +281,65 @@ export function LandingPage({
                     </Button>
                   </section>
                 ) : (
-                  <form onSubmit={handleSubmit} className="share-form">
-                    <div className="share-field">
-                      <Label htmlFor={`${id}-repo`}>{text.repository}</Label>
-                      <Input
-                        id={`${id}-repo`}
-                        value={repoUrl}
-                        onChange={(event) => {
-                          setRepoUrl(event.target.value);
-                          setError("");
-                        }}
-                        placeholder={text.placeholder}
-                        dir="ltr"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        required
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
-                      />
-                    </div>
-                    <p id={`${id}-help`} className="share-fine-print">
-                      {text.help}
-                    </p>
-                    {import.meta.env.VITE_GITHUB_APP_SLUG && (
-                      <a
-                        className="share-text-link"
-                        href={`https://github.com/apps/${encodeURIComponent(import.meta.env.VITE_GITHUB_APP_SLUG)}/installations/new`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {text.installApp}
-                        <ArrowUpRight aria-hidden="true" />
-                      </a>
-                    )}
-                    <Button type="submit" className="share-button share-submit" disabled={!repo}>
-                      <Github aria-hidden="true" />
-                      {text.signInCreate}
-                      <ArrowUpRight aria-hidden="true" />
-                    </Button>
-                    <p className="share-form-note">
-                      <LockKeyhole aria-hidden="true" />
-                      {text.noPat}
-                    </p>
-                    <a className="share-public-link" href={publicRepositoryPath}>
-                      {repo ? text.browseThis : text.browsePublic} <ArrowUpRight aria-hidden="true" />
-                    </a>
-                  </form>
+                  <div className="share-workbench">
+                    <form onSubmit={handleSubmit} className="share-form">
+                      <div className="share-field">
+                        <Label htmlFor={`${id}-repo`}>{text.repository}</Label>
+                        <Input
+                          id={`${id}-repo`}
+                          value={repoUrl}
+                          onChange={(event) => {
+                            setRepoUrl(event.target.value);
+                            setError("");
+                          }}
+                          placeholder={text.placeholder}
+                          dir="ltr"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          required
+                          aria-invalid={Boolean(error)}
+                          aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
+                        />
+                      </div>
+                      <p id={`${id}-help`} className="share-fine-print">
+                        {text.help}
+                      </p>
+                      <div className="share-action-grid">
+                        <Button type="submit" className="share-button share-submit share-analyse" disabled={!repo}>
+                          <ScanSearch aria-hidden="true" />
+                          {text.analyseRepository}
+                          <ArrowUpRight aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          className="share-button share-share"
+                          disabled={!repo}
+                          onClick={handleShare}
+                        >
+                          <Github aria-hidden="true" />
+                          {text.signInCreate}
+                        </Button>
+                      </div>
+                      <p className="share-analysis-note">{text.analysisNote}</p>
+                      {import.meta.env.VITE_GITHUB_APP_SLUG && (
+                        <a
+                          className="share-text-link"
+                          href={`https://github.com/apps/${encodeURIComponent(import.meta.env.VITE_GITHUB_APP_SLUG)}/installations/new`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {text.installApp}
+                          <ArrowUpRight aria-hidden="true" />
+                        </a>
+                      )}
+                      <p className="share-form-note">
+                        <LockKeyhole aria-hidden="true" />
+                        {text.noPat}
+                      </p>
+                    </form>
+                    <InsightPreview text={text} />
+                  </div>
                 )}
                 {error && (
                   <p id={`${id}-error`} role="alert" className="share-error">

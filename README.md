@@ -10,7 +10,7 @@ Share private GitHub repositories with a read-only link. Recipients need no GitH
 2. Sign in as a repository administrator and create a link.
 3. Send the link. It expires after seven days.
 
-Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the form. This does not create a share or grant access. Public repositories can be browsed at `/<owner>/<repo>/tree`; derived architecture, quality, delivery, code-diversity and activity-cadence analysis is available at `/<owner>/<repo>/insights/<branch>`. Insights deliberately avoid repeating GitHub's profile statistics and add an interactive, deterministic Repository DNA fingerprint that is specific to share.git.
+Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the workbench. The landing page can open public repository intelligence directly or start an authorised private share. Public repositories can be browsed at `/<owner>/<repo>/tree`; derived architecture, quality, delivery, code-diversity and activity-cadence analysis is available at `/<owner>/<repo>/insights/<branch>`. Insights deliberately avoid repeating GitHub's profile statistics and add an interactive, deterministic Repository DNA fingerprint that is specific to share.git.
 
 The README studio combines compact signatures, detailed summaries and card-style showcase Markdown with selectable architecture, composition and cadence sections. Output is generated locally, with no external card service or tracking pixel.
 
