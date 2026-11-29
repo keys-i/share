@@ -142,6 +142,11 @@ describe("decodeContent", () => {
     expect(decodeContent(encoded, "base64")).toBe("Hello, World!");
   });
 
+  it("decodes UTF-8 instead of exposing base64 bytes as Latin-1", () => {
+    const encoded = Buffer.from("Pokémon · 安全").toString("base64");
+    expect(decodeContent(encoded, "base64")).toBe("Pokémon · 安全");
+  });
+
   it("should return content as-is for non-base64 encoding", () => {
     expect(decodeContent("plain text", "utf-8")).toBe("plain text");
     expect(decodeContent("some content", "")).toBe("some content");

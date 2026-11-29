@@ -1,4 +1,4 @@
-import { getFileType } from "@/lib/file-utils";
+import { decodeContent, getFileType } from "@/lib/file-utils";
 import type {
   BranchInfo,
   CommitHistoryData,
@@ -501,6 +501,34 @@ export async function getDirectoryContentDirect(
     };
   } catch (error) {
     console.error("Failed to fetch directory content:", error);
+    checkRateLimitError(error);
+    throw error;
+  }
+}
+
+export async function getFileSource(
+  owner: string,
+  repo: string,
+  path: string,
+  branch: string,
+  token: string,
+): Promise<string> {
+  const octokit = createGitHubClient(token);
+  try {
+    const result = await octokit.request("GET /repos/{owner}/{repo}/contents/{path}", {
+      owner,
+      repo,
+      path,
+      ref: branch,
+      headers: GITHUB_API_HEADERS,
+      request: { signal: AbortSignal.timeout(5000) },
+    });
+    const rateLimitHeaders = extractRateLimitHeaders(result.headers);
+    notifyRateLimitHeaders(rateLimitHeaders, token);
+    const data = result.data as { type: string; content?: string; encoding?: string };
+    if (data.type !== "file") throw new Error("Selected item is not a file");
+    return decodeContent(data.content ?? "", data.encoding ?? "base64");
+  } catch (error) {
     checkRateLimitError(error);
     throw error;
   }

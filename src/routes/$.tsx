@@ -20,6 +20,7 @@ import {
   getDirectoryContentDirect,
   getDirectoryTree,
   getFileContent,
+  getFileSource,
   getLanguages,
   getRepoInfo,
   getRepoTree,
@@ -29,6 +30,7 @@ import { RateLimitError } from "@/lib/github/api";
 import { useRateLimit } from "@/lib/github/rate-limit";
 import { defaultLocale, loadLocale } from "@/lib/localization";
 import { parseProfilePath, parseRepoPath } from "@/lib/route-utils";
+import { type SecurityFile, selectSecurityFiles } from "@/lib/security";
 import { normalizeShareId, repositoryShortcut, resolveSharedRepo } from "@/lib/shares";
 import { findNode } from "@/lib/tree-utils";
 import type { TreeNode } from "@/lib/types/github";
@@ -350,6 +352,31 @@ function RepositoryBrowser() {
     staleTime: CACHE_FIVE_MINUTES,
     retry: false,
   });
+  const securityTargets = React.useMemo(() => selectSecurityFiles(insightsTree?.tree ?? []), [insightsTree?.tree]);
+  const {
+    data: insightsSecurityFiles = [],
+    isLoading: isInsightsSecurityLoading,
+    error: insightsSecurityError,
+  } = useQuery({
+    queryKey: [
+      "getSecuritySources",
+      owner,
+      repo,
+      currentBranch,
+      securityTargets.map(({ path, sha }) => `${path}:${sha}`).join("|"),
+      githubToken,
+    ],
+    queryFn: () =>
+      Promise.all(
+        securityTargets.map(async ({ path }) => ({
+          path,
+          content: await getFileSource(owner, repo, path, currentBranch as string, githubToken),
+        })),
+      ) satisfies Promise<SecurityFile[]>,
+    enabled: Boolean(isInsightsView && currentBranch && owner && repo && repoInfo && securityTargets.length),
+    staleTime: CACHE_TEN_MINUTES,
+    retry: false,
+  });
 
   // Handle branch change - navigate to tree view of root with new branch
   const handleBranchChange = React.useCallback(
@@ -359,12 +386,15 @@ function RepositoryBrowser() {
     [navigateTo],
   );
 
+  const historyViewType = React.useRef<"tree" | "blob">(isFileView ? "blob" : "tree");
+
   // Handle showing commit history
   const handleShowHistory = React.useCallback(() => {
     if (!currentBranch) return;
     setHistoryPage(1);
+    historyViewType.current = isFileView ? "blob" : "tree";
     navigateTo("commits", currentBranch, currentPath);
-  }, [navigateTo, currentBranch, currentPath]);
+  }, [navigateTo, currentBranch, currentPath, isFileView]);
 
   // Handle closing commit history - go back to tree/blob view
   const handleCloseHistory = React.useCallback(() => {
@@ -382,6 +412,15 @@ function RepositoryBrowser() {
       navigateTo("tree", currentBranch, "");
     }
   }, [navigateTo, currentBranch, currentPath, treeData]);
+
+  const handleOpenCommit = React.useCallback(
+    (sha: string) => {
+      const node = currentPath && treeData ? findNode(treeData, currentPath) : null;
+      const snapshotType = node?.type === "blob" || historyViewType.current === "blob" ? "blob" : "tree";
+      navigateTo(snapshotType, sha, currentPath);
+    },
+    [currentPath, navigateTo, treeData],
+  );
 
   // Handle pagination
   const handlePrevPage = React.useCallback(() => {
@@ -473,6 +512,7 @@ function RepositoryBrowser() {
     isRateLimitErr(fileError as Error | null) ||
     isRateLimitErr(directoryError as Error | null) ||
     isRateLimitErr(insightsTreeError as Error | null) ||
+    isRateLimitErr(insightsSecurityError as Error | null) ||
     hasTreeMutationRateLimitError;
 
   // Show loading state while fetching initial data for unauthenticated users
@@ -611,6 +651,9 @@ function RepositoryBrowser() {
           treeTruncated={insightsTree?.truncated ?? false}
           languages={insightsLanguages}
           recentCommits={insightsActivity?.commits ?? []}
+          securityFiles={insightsSecurityFiles}
+          isSecurityLoading={isInsightsTreeLoading || isInsightsSecurityLoading}
+          securityError={insightsSecurityError?.message}
           isLoading={isInsightsTreeLoading || isInsightsActivityLoading}
           onOpenPath={handleInsightPath}
         />
@@ -694,6 +737,7 @@ function RepositoryBrowser() {
             onCloseHistory={handleCloseHistory}
             onPrevPage={handlePrevPage}
             onNextPage={handleNextPage}
+            onOpenCommit={handleOpenCommit}
             onToggleMobileExplorer={() => setMobileExplorerOpen(true)}
             showHistory={isCommitsView}
             className="min-w-0 flex-1"

@@ -15,6 +15,7 @@ interface CommitHistoryViewProps {
   onClose?: () => void;
   onPrevPage?: () => void;
   onNextPage?: () => void;
+  onOpenCommit?: (sha: string) => void;
 }
 
 /**
@@ -43,6 +44,7 @@ export function CommitHistoryView({
   onClose,
   onPrevPage,
   onNextPage,
+  onOpenCommit,
 }: CommitHistoryViewProps) {
   const groupedCommits = React.useMemo(() => {
     if (!history?.commits) return new Map();
@@ -161,7 +163,12 @@ export function CommitHistoryView({
                       >
                         <Copy className="size-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon-xs" aria-label="View code at this commit">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="View code at this commit"
+                        onClick={() => onOpenCommit?.(commit.sha)}
+                      >
                         <Code className="size-3.5" />
                       </Button>
                     </div>

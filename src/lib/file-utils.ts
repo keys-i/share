@@ -93,18 +93,24 @@ export function getMimeType(filename: string): string {
   return mimeTypes[ext] || "application/octet-stream";
 }
 
+const utf8Decoder = new TextDecoder();
+
 /**
  * Decode base64 content from GitHub API
  */
 export function decodeContent(content: string, encoding: string): string {
-  if (encoding === "base64") {
-    try {
-      return atob(content);
-    } catch {
-      return content;
+  if (encoding !== "base64") return content;
+
+  try {
+    const binary = atob(content);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) {
+      bytes[index] = binary.charCodeAt(index);
     }
+    return utf8Decoder.decode(bytes);
+  } catch {
+    return content;
   }
-  return content;
 }
 
 /**

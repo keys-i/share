@@ -1,13 +1,15 @@
 import type { TreeNode } from "@/lib/types/github";
 
+export type SecurityFile = { path: string; content: string };
+export type SecurityEvidence = { path: string; line?: number; excerpt?: string };
+
 export type SecurityFinding = {
-  id: "secrets" | "dependencies" | "response" | "ownership" | "testing" | "automation";
+  id: "secrets" | "injection" | "commands" | "automation" | "dependencies" | "response";
   title: string;
   status: "strong" | "watch" | "risk";
   detail: string;
-  impact: string;
   action: string;
-  evidence: string[];
+  evidence: SecurityEvidence[];
 };
 
 export type SecurityAnalysis = {
@@ -15,142 +17,209 @@ export type SecurityAnalysis = {
   findings: SecurityFinding[];
   riskyPaths: string[];
   controlCount: number;
+  scanCount: number;
 };
 
-function collectPaths(tree: TreeNode[]) {
-  const paths: string[] = [];
+const textFile = /\.(?:[cm]?[jt]sx?|py|rb|rs|go|java|kt|php|sh|bash|zsh|ya?ml|json|toml|xml)$/i;
+
+function flatten(tree: TreeNode[]) {
+  const nodes: TreeNode[] = [];
   const pending = [...tree];
   while (pending.length) {
     const node = pending.pop();
     if (!node) continue;
-    paths.push(node.path);
+    nodes.push(node);
     if (node.children) pending.push(...node.children);
   }
-  return paths;
+  return nodes;
 }
 
-function matching(paths: string[], checks: Array<(path: string) => boolean>) {
-  return paths.filter((path) => checks.some((check) => check(path.toLowerCase()))).slice(0, 6);
+export function selectSecurityFiles(tree: TreeNode[]) {
+  return flatten(tree)
+    .filter(({ path, type, size }) => type === "blob" && textFile.test(path) && (size ?? 0) <= 200_000)
+    .map((node) => {
+      const lower = node.path.toLowerCase();
+      let priority = 0;
+      if (lower.startsWith(".github/workflows/")) priority = 100;
+      else if (/(^|\/)(package\.json|cargo\.toml|pyproject\.toml|go\.mod|gemfile)$/i.test(lower)) priority = 95;
+      else if (/(auth|oauth|session|middleware|route|page|handler|api|server|worker|config)/i.test(lower))
+        priority = 80;
+      else if (/(^|\/)(index|main|app)\.[^/]+$/i.test(lower)) priority = 70;
+      return { node, priority };
+    })
+    .filter(({ priority }) => priority > 0)
+    .sort((left, right) => right.priority - left.priority || left.node.path.localeCompare(right.node.path))
+    .slice(0, 16)
+    .map(({ node }) => node);
 }
 
-export function analyseSecurity(tree: TreeNode[]): SecurityAnalysis {
-  const paths = collectPaths(tree);
-  const riskyPaths = matching(paths, [
-    (path) => path.endsWith(".pem") || path.endsWith(".p12") || path.endsWith(".pfx"),
-    (path) => path.endsWith(".key") && !path.endsWith(".pub"),
-    (path) => path.split("/").at(-1) === ".env",
-    (path) => path.includes("credentials.") || path.includes("secrets."),
+function scan(files: SecurityFile[], rules: RegExp[]) {
+  const evidence: SecurityEvidence[] = [];
+  for (const file of files) {
+    const lines = file.content.split(/\r?\n/);
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index] ?? "";
+      if (!rules.some((rule) => rule.test(line))) continue;
+      evidence.push({ path: file.path, line: index + 1, excerpt: line.trim().slice(0, 140) });
+      if (evidence.length === 8) return evidence;
+    }
+  }
+  return evidence;
+}
+
+function structural(paths: string[]): SecurityEvidence[] {
+  return paths.slice(0, 8).map((path) => ({ path }));
+}
+
+export function analyseSecurity(tree: TreeNode[], files: SecurityFile[] = []): SecurityAnalysis {
+  const paths = flatten(tree).map(({ path }) => path);
+  const riskyPaths = paths.filter((path) => {
+    const lower = path.toLowerCase();
+    return (
+      lower.endsWith(".pem") ||
+      lower.endsWith(".p12") ||
+      lower.endsWith(".pfx") ||
+      (lower.endsWith(".key") && !lower.endsWith(".pub")) ||
+      lower.split("/").at(-1) === ".env" ||
+      lower.includes("credentials.") ||
+      lower.includes("secrets.")
+    );
+  });
+  const lockfiles = paths.filter((path) =>
+    /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|cargo\.lock|poetry\.lock|go\.sum)$/i.test(path),
+  );
+  const dependencyBots = paths.filter((path) => /(dependabot\.ya?ml|renovate\.json5?)$/i.test(path));
+  const responseDocs = paths.filter((path) => /(^|\/)(security|support)\.md$/i.test(path));
+  const owners = paths.filter((path) => /(^|\/)codeowners$/i.test(path));
+  const scanned = files.length > 0;
+
+  const secretContent = scan(files, [
+    /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+    /\bAKIA[0-9A-Z]{16}\b/,
+    /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
   ]);
-  const lockfiles = matching(paths, [
-    (path) => path.endsWith("package-lock.json"),
-    (path) => path.endsWith("pnpm-lock.yaml"),
-    (path) => path.endsWith("yarn.lock"),
-    (path) => path.endsWith("cargo.lock"),
-    (path) => path.endsWith("poetry.lock"),
-    (path) => path.endsWith("go.sum"),
+  const injection = scan(files, [
+    /\bdangerouslySetInnerHTML\b/,
+    /\.innerHTML\s*=/,
+    /\bdocument\.write\s*\(/,
+    /\beval\s*\(/,
+    /\bnew\s+Function\s*\(/,
   ]);
-  const dependencyBots = matching(paths, [
-    (path) => path.endsWith("dependabot.yml") || path.endsWith("dependabot.yaml"),
-    (path) => path.endsWith("renovate.json") || path.endsWith("renovate.json5"),
+  const commands = scan(files, [
+    /from\s+["'](?:node:)?child_process["']/,
+    /require\(["'](?:node:)?child_process["']\)/,
+    /\bshell\s*:\s*true\b/,
+    /\bDeno\.Command\s*\(/,
+    /\bBun\.\$\b/,
   ]);
-  const responseDocs = matching(paths, [(path) => path.endsWith("security.md"), (path) => path.endsWith("support.md")]);
-  const owners = matching(paths, [(path) => path.endsWith("codeowners")]);
-  const tests = matching(paths, [
-    (path) =>
-      path.includes("/test/") || path.includes("/tests/") || path.startsWith("test/") || path.startsWith("tests/"),
-    (path) => path.includes(".test.") || path.includes(".spec."),
+  const workflowFiles = files.filter(({ path }) => path.toLowerCase().startsWith(".github/workflows/"));
+  const automation = scan(workflowFiles, [
+    /\bpull_request_target\s*:/,
+    /\bpermissions\s*:\s*write-all\b/,
+    /uses\s*:\s*[^@\s]+@(?![0-9a-f]{40}\b)[^\s#]+/i,
+    /\$\{\{\s*github\.event\./,
   ]);
-  const workflows = matching(paths, [(path) => path.startsWith(".github/workflows/")]);
+  const installHooks = scan(
+    files.filter(({ path }) => path.toLowerCase().endsWith("package.json")),
+    [/"(?:preinstall|install|postinstall|prepare)"\s*:/],
+  );
 
   const findings: SecurityFinding[] = [
     {
       id: "secrets",
-      title: "Secret exposure",
-      status: riskyPaths.length ? "risk" : "strong",
-      detail: riskyPaths.length
-        ? "Potential secret-bearing files are tracked and need manual review"
-        : "No obvious private-key, credential or live environment files appear in the mapped tree",
-      impact: "A committed credential can remain usable in history even after the file is deleted.",
-      action: riskyPaths.length
-        ? "Confirm each path is non-sensitive. If a real secret was committed, rotate it and remove it from history."
-        : "Keep live environment files ignored and use repository or deployment secret stores.",
-      evidence: riskyPaths,
+      title: "Committed secrets",
+      status: riskyPaths.length || secretContent.length ? "risk" : scanned ? "strong" : "watch",
+      detail:
+        riskyPaths.length || secretContent.length
+          ? "Credential material needs immediate review."
+          : scanned
+            ? "No high-confidence secret signature found in scanned files."
+            : "Source files have not been scanned.",
+      action:
+        riskyPaths.length || secretContent.length
+          ? "Rotate confirmed credentials, then remove them from Git history."
+          : "Keep credentials in the deployment secret store.",
+      evidence: [...structural(riskyPaths), ...secretContent].slice(0, 8),
     },
     {
-      id: "dependencies",
-      title: "Dependency integrity",
-      status: lockfiles.length && dependencyBots.length ? "strong" : lockfiles.length ? "watch" : "risk",
-      detail: lockfiles.length
-        ? dependencyBots.length
-          ? "Resolved dependencies and update automation are both visible"
-          : "Dependencies are pinned, but no conventional update bot is visible"
-        : "No conventional dependency lockfile is visible in the mapped tree",
-      impact: "Unpinned or stale dependencies make builds less reproducible and delay vulnerability fixes.",
-      action: !lockfiles.length
-        ? "Commit the ecosystem lockfile and enforce immutable installs in CI."
-        : !dependencyBots.length
-          ? "Configure Dependabot or Renovate with grouped updates and required review."
-          : "Confirm update pull requests run the same checks as normal code changes.",
-      evidence: [...lockfiles, ...dependencyBots].slice(0, 6),
+      id: "injection",
+      title: "Injection sinks",
+      status: injection.length ? "watch" : scanned ? "strong" : "watch",
+      detail: injection.length
+        ? `${injection.length} executable or HTML sink ${injection.length === 1 ? "was" : "were"} found.`
+        : scanned
+          ? "No common HTML or code-execution sink found in scanned files."
+          : "Source files have not been scanned.",
+      action: injection.length
+        ? "Trace each value to its source and require contextual sanitisation before the sink."
+        : "Keep unsafe rendering and dynamic execution out of input paths.",
+      evidence: injection,
     },
     {
-      id: "response",
-      title: "Vulnerability response",
-      status: responseDocs.length ? "strong" : "watch",
-      detail: responseDocs.length
-        ? "A public security or support policy gives reporters a response path"
-        : "No SECURITY.md or SUPPORT.md response path is visible",
-      impact: "Without a private reporting route, vulnerabilities are more likely to be disclosed publicly or ignored.",
-      action: responseDocs.length
-        ? "Verify the private contact and response expectations are current."
-        : "Add SECURITY.md with a private reporting contact, supported versions and response expectations.",
-      evidence: responseDocs,
-    },
-    {
-      id: "ownership",
-      title: "Sensitive ownership",
-      status: owners.length ? "strong" : "watch",
-      detail: owners.length
-        ? "CODEOWNERS can route sensitive changes to accountable reviewers"
-        : "No CODEOWNERS review boundary is visible",
-      impact:
-        "Authentication, deployment and dependency changes can merge without the people responsible for their risk.",
-      action: owners.length
-        ? "Check that sensitive paths require active maintainers rather than broad teams."
-        : "Assign reviewers to authentication, deployment, workflow and dependency files in CODEOWNERS.",
-      evidence: owners,
-    },
-    {
-      id: "testing",
-      title: "Verification boundary",
-      status: tests.length ? "strong" : "watch",
-      detail: tests.length
-        ? "Conventional automated test paths are present"
-        : "No conventional test paths are visible in the mapped tree",
-      impact: "Security-sensitive behaviour can regress without a repeatable check at the external-input boundary.",
-      action: tests.length
-        ? "Trace which tests exercise authentication, validation and authorisation failures."
-        : "Add a CI test command at the first external-input and authorisation boundary.",
-      evidence: tests,
+      id: "commands",
+      title: "Command execution",
+      status: commands.length ? "watch" : scanned ? "strong" : "watch",
+      detail: commands.length
+        ? `${commands.length} process-execution signal ${commands.length === 1 ? "was" : "were"} found.`
+        : scanned
+          ? "No common process-execution primitive found in scanned files."
+          : "Source files have not been scanned.",
+      action: commands.length
+        ? "Use argument arrays, fixed executables and no shell interpolation for untrusted values."
+        : "Keep process execution isolated from request data.",
+      evidence: commands,
     },
     {
       id: "automation",
-      title: "Automation surface",
-      status: workflows.length ? "strong" : "watch",
-      detail: workflows.length
-        ? `${workflows.length} sampled workflow paths expose where privileged automation should be reviewed`
-        : "No GitHub Actions workflow paths are visible",
-      impact:
-        "Workflows may combine repository-controlled code with tokens, deployment credentials and write permissions.",
-      action: workflows.length
-        ? "Review permissions, untrusted pull-request triggers, action pinning and secret access in every workflow."
-        : "Document the real build and release automation, including where credentials are available.",
-      evidence: workflows,
+      title: "Workflow privilege",
+      status: automation.length ? "risk" : workflowFiles.length ? "strong" : "watch",
+      detail: automation.length
+        ? `${automation.length} workflow privilege or supply-chain signal ${automation.length === 1 ? "was" : "were"} found.`
+        : workflowFiles.length
+          ? "Scanned workflows contain no selected high-risk trigger, permission or action reference."
+          : "No workflow file was scanned.",
+      action: automation.length
+        ? "Pin actions by commit SHA and remove write access or untrusted event interpolation."
+        : "Keep workflow permissions explicit and read-only by default.",
+      evidence: automation,
+    },
+    {
+      id: "dependencies",
+      title: "Dependency execution",
+      status: installHooks.length ? "watch" : lockfiles.length && dependencyBots.length ? "strong" : "watch",
+      detail: installHooks.length
+        ? `${installHooks.length} lifecycle ${installHooks.length === 1 ? "script can" : "scripts can"} execute during dependency installation.`
+        : lockfiles.length
+          ? "A lockfile is present; no scanned package lifecycle hook was found."
+          : "No conventional lockfile is visible.",
+      action: installHooks.length
+        ? "Audit lifecycle commands and disable scripts where the build does not require them."
+        : lockfiles.length
+          ? "Enforce immutable installs in CI."
+          : "Commit the ecosystem lockfile.",
+      evidence: installHooks.length ? installHooks : structural([...lockfiles, ...dependencyBots]),
+    },
+    {
+      id: "response",
+      title: "Security ownership",
+      status: responseDocs.length && owners.length ? "strong" : "watch",
+      detail:
+        responseDocs.length && owners.length
+          ? "A reporting path and review owners are visible."
+          : "The reporting path or sensitive-code ownership is missing.",
+      action: !responseDocs.length
+        ? "Add SECURITY.md with a private reporting contact."
+        : !owners.length
+          ? "Assign security-sensitive paths in CODEOWNERS."
+          : "Keep contacts and owners current.",
+      evidence: structural([...responseDocs, ...owners]),
     },
   ];
 
-  const strong = findings.filter(({ status }) => status === "strong").length;
-  const watch = findings.filter(({ status }) => status === "watch").length;
-  const cardPower = Math.max(1, Math.min(99, Math.round(strong * 16.5 + watch * 7 - riskyPaths.length * 12)));
-  return { cardPower, findings, riskyPaths, controlCount: strong };
+  const controlCount = findings.filter(({ status }) => status === "strong").length;
+  const cardPower = Math.max(
+    1,
+    Math.min(99, controlCount * 16 - findings.filter(({ status }) => status === "risk").length * 8),
+  );
+  return { cardPower, findings, riskyPaths, controlCount, scanCount: files.length };
 }

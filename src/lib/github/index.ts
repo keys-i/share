@@ -6,6 +6,7 @@ export {
   getDirectoryContentDirect,
   getDirectoryTree,
   getFileContent,
+  getFileSource,
   getLanguages,
   getProfileRepos,
   getRepoInfo,

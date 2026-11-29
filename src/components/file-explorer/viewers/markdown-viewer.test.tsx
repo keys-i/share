@@ -32,6 +32,16 @@ describe("MarkdownViewer", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello World");
   });
 
+  it("renders UTF-8 punctuation and text", () => {
+    const file = createMockFile({
+      content: Buffer.from("# Pokémon · 安全").toString("base64"),
+    });
+
+    render(<MarkdownViewer file={file} {...defaultProps} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pokémon · 安全");
+  });
+
   it("should render multiple heading levels", () => {
     const file = createMockFile({
       content: Buffer.from("# H1\n## H2\n### H3").toString("base64"),
@@ -65,6 +75,20 @@ describe("MarkdownViewer", () => {
     const link = screen.getByRole("link", { name: "Link" });
     expect(link).toHaveAttribute("href", "https://example.com");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("routes relative links through the repository browser", () => {
+    const file = createMockFile({
+      path: "docs/guide.md",
+      content: Buffer.from("[Architecture](../ARCHITECTURE.md#services)").toString("base64"),
+    });
+
+    render(<MarkdownViewer file={file} {...defaultProps} />);
+
+    expect(screen.getByRole("link", { name: "Architecture" })).toHaveAttribute(
+      "href",
+      "/test-owner/test-repo/blob/main/ARCHITECTURE.md#services",
+    );
   });
 
   it("should render unordered lists", () => {
@@ -181,12 +205,11 @@ describe("MarkdownViewer", () => {
     expect(strikethrough.tagName).toBe("DEL");
   });
 
-  it("should have prose styling classes", () => {
+  it("uses GitHub-compatible markdown styling", () => {
     const file = createMockFile();
 
     const { container } = render(<MarkdownViewer file={file} {...defaultProps} />);
 
-    const proseDiv = container.querySelector(".prose");
-    expect(proseDiv).toBeInTheDocument();
+    expect(container.querySelector(".markdown-body")).toBeInTheDocument();
   });
 });

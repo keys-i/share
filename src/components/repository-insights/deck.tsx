@@ -1,5 +1,6 @@
 import { Check, Clipboard, Download, Sparkles } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { Card3D } from "@/components/card-3d";
 import { TradeCard, type TradeCardData } from "@/components/trade-card";
 import { Button } from "@/components/ui/button";
 import type { ArchitectureLayer, CompositionAnalysis, RepositoryDna, TreeStats } from "@/lib/repo-insights";
@@ -207,11 +208,8 @@ export function RepoDeck({
       <div className="relative border-b-2 bg-[linear-gradient(120deg,var(--color-rose-200),var(--color-amber-100),var(--color-violet-200))] p-5 text-slate-950 dark:bg-[linear-gradient(120deg,#4c1d2d,#4a3718,#39265d)] dark:text-white md:p-7">
         <Sparkles className="absolute right-8 top-7 size-9 rotate-12 text-violet-600 dark:text-violet-300" />
         <p className="text-xs font-black uppercase tracking-[0.18em]">Collectible lab</p>
-        <h2 className="mt-2 text-3xl font-black tracking-tight">Repository trading cards</h2>
-        <p className="mt-2 max-w-3xl text-sm font-medium opacity-75">
-          Turn this repository into a shareable, downloadable creature card powered by architecture, security, craft or
-          momentum
-        </p>
+        <h2 className="mt-2 text-3xl font-black tracking-tight">3D repository cards</h2>
+        <p className="mt-2 text-sm font-black opacity-75">Move it. Evolve it. Download it.</p>
       </div>
       <div className="grid gap-7 p-4 md:p-7 xl:grid-cols-[20rem_minmax(22rem,32rem)_1fr]">
         <fieldset>
@@ -241,15 +239,13 @@ export function RepoDeck({
           </div>
         </fieldset>
         <div className="mx-auto w-full max-w-[32rem]">
-          <TradeCard data={data} svgRef={svgRef} />
+          <Card3D>
+            <TradeCard data={data} svgRef={svgRef} />
+          </Card3D>
         </div>
         <div className="self-center rounded-[1.75rem] border-2 bg-background p-5 shadow-[5px_5px_0_0_currentColor]">
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Ready to trade</p>
-          <h3 className="mt-2 text-2xl font-black">Own the card</h3>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            The SVG is portable and contains no token, tracker or expiring image endpoint. Commit it beside your README
-            or share it directly.
-          </p>
+          <p className="text-xs font-black text-muted-foreground">Export</p>
+          <h3 className="mt-2 text-2xl font-black">Take the card</h3>
           <div className="mt-5 grid gap-3">
             <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]" onClick={download}>
               <Download /> Download SVG

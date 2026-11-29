@@ -69,13 +69,13 @@ it("opens every repository insight tool and returns to the file browser", async 
   });
   const { unmount } = render(<RouterProvider router={router} />, { container: document });
   try {
-    expect(await screen.findByRole("heading", { name: "Find the risky path before it finds you." })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Architecture/ }));
-    expect(screen.getByRole("heading", { name: "Software architecture" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Security lab/ }));
-    expect(screen.getByRole("heading", { name: "Security field lab" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Trading cards/ }));
-    expect(screen.getByRole("heading", { name: "Repository trading cards" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Architecture diagram" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Security/ }));
+    expect(screen.getByRole("heading", { name: "Security scan" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Field guide/ }));
+    expect(screen.getByRole("heading", { name: "Find the risky path before it finds you." })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /3D cards/ }));
+    expect(screen.getByRole("heading", { name: "3D repository cards" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));
   } finally {

@@ -1,5 +1,6 @@
 import { Check, Clipboard, Download } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { Card3D } from "@/components/card-3d";
 import { TradeCard, type TradeCardData } from "@/components/trade-card";
 import { Button } from "@/components/ui/button";
 import type { GitHubUser, ProfileRepo } from "@/lib/types/github";
@@ -163,14 +164,13 @@ export function ProfileDeck({ user, repos }: { user: GitHubUser; repos: ProfileR
         </div>
       </fieldset>
       <div className="mx-auto w-full max-w-[32rem]">
-        <TradeCard data={data} svgRef={svgRef} />
+        <Card3D>
+          <TradeCard data={data} svgRef={svgRef} />
+        </Card3D>
       </div>
       <div className="self-center rounded-[1.75rem] border-2 bg-background p-5 shadow-[5px_5px_0_0_currentColor]">
-        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Shareable collection</p>
-        <h3 className="mt-2 text-2xl font-black">Take this card</h3>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Download the portable SVG, then commit it beside your profile README. No tracking image or service dependency.
-        </p>
+        <p className="text-xs font-black text-muted-foreground">Export</p>
+        <h3 className="mt-2 text-2xl font-black">Take the card</h3>
         <div className="mt-5 grid gap-3">
           <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]" onClick={download}>
             <Download /> Download SVG

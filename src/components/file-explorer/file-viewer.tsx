@@ -47,6 +47,7 @@ interface FileViewerProps {
   onCloseHistory?: () => void;
   onPrevPage?: () => void;
   onNextPage?: () => void;
+  onOpenCommit?: (sha: string) => void;
   onToggleMobileExplorer?: () => void;
   showHistory?: boolean;
   className?: string;
@@ -115,6 +116,7 @@ export function FileViewer({
   onCloseHistory,
   onPrevPage,
   onNextPage,
+  onOpenCommit,
   onToggleMobileExplorer,
   showHistory = false,
   className,
@@ -141,6 +143,7 @@ export function FileViewer({
           onClose={onCloseHistory}
           onPrevPage={onPrevPage}
           onNextPage={onNextPage}
+          onOpenCommit={onOpenCommit}
         />
       </div>
     );
