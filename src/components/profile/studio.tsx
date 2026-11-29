@@ -24,7 +24,7 @@ function createMarkdown(user: GitHubUser, repos: ProfileRepo[], featured: number
     ...projects.flatMap((repo) => [
       `### [${repo.name}](https://github.com/${repo.fullName})`,
       repo.description ?? "A public project in this portfolio.",
-      `_${repo.language ?? "Mixed stack"} · ${repo.stars} stars · ${repo.forks} forks_`,
+      `_${repo.language ?? "Mixed stack"}, ${repo.stars} stars, ${repo.forks} forks_`,
       "",
     ]),
     `> Explore the visual profile: https://share.keysi.dev/${encodeURIComponent(user.login)}`,
@@ -115,7 +115,7 @@ export function ProfileStudio({ user, repos }: { user: GitHubUser; repos: Profil
             <span className="size-2.5 rounded-full bg-rose-400" />
             <span className="size-2.5 rounded-full bg-amber-300" />
             <span className="size-2.5 rounded-full bg-emerald-400" />
-            <span className="ms-2 text-xs font-bold text-slate-400">PROFILE README.md · live preview</span>
+            <span className="ms-2 text-xs font-bold text-slate-400">PROFILE README.md / live preview</span>
           </div>
           <pre className="max-h-[38rem] overflow-auto whitespace-pre-wrap p-5 text-xs leading-6">{markdown}</pre>
         </div>

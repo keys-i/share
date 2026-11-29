@@ -1,4 +1,4 @@
-import { Check, Clipboard, Download, Sparkles } from "lucide-react";
+import { Check, Clipboard, Download } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Card3D } from "@/components/card-3d";
 import { TradeCard, type TradeCardData } from "@/components/trade-card";
@@ -42,7 +42,7 @@ function buildCard({
   const creature = creatures.find(({ id }) => id === genome.kind) ?? creatures[0];
   const identity = {
     title: repo.name,
-    subtitle: `${repo.fullName} · autoforged #${genome.serial}`,
+    subtitle: `${repo.fullName} / autoforged #${genome.serial}`,
     number: `${creature.serial}-${genome.serial.slice(-4)}`,
     hp: genome.power,
     rarity: genome.rarity,
@@ -183,61 +183,50 @@ export function RepoDeck({
   };
 
   return (
-    <section className="overflow-hidden rounded-[2rem] border-2 bg-rose-50 shadow-[7px_7px_0_0_currentColor] dark:bg-rose-950/20">
-      <div className="relative border-b-2 bg-[linear-gradient(120deg,var(--color-rose-200),var(--color-amber-100),var(--color-violet-200))] p-5 text-slate-950 dark:bg-[linear-gradient(120deg,#4c1d2d,#4a3718,#39265d)] dark:text-white md:p-7">
-        <Sparkles className="absolute right-8 top-7 size-9 rotate-12 text-violet-600 dark:text-violet-300" />
-        <h2 className="pr-14 text-3xl font-black tracking-tight">Your repo hatched a creature</h2>
-      </div>
-      <div className="grid gap-7 p-4 md:p-7 xl:grid-cols-[20rem_minmax(22rem,32rem)_1fr]">
-        <aside
-          aria-label="Creature genome"
-          className="self-center rounded-[1.75rem] border-2 bg-amber-50 p-5 text-slate-950 shadow-[5px_5px_0_0_currentColor]"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em]">Creature genome</p>
-            <span className="rounded-full border-2 bg-white px-2.5 py-1 text-[10px] font-black uppercase">
-              generated
-            </span>
-          </div>
-          <h3 className="mt-3 text-2xl font-black">{creature.label}</h3>
-          <div className="mt-5 space-y-3">
-            {creatures.map((candidate) => (
-              <div
-                key={candidate.id}
-                className={genome.kind === candidate.id ? "rounded-xl bg-white p-2 ring-2 ring-slate-950" : "px-2"}
-              >
-                <div className="mb-1 flex items-center justify-between gap-3 text-[11px] font-black">
-                  <span>{candidate.label}</span>
-                  <span>{genome.scores[candidate.id]}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full border border-slate-950 bg-white">
-                  <div className={`h-full ${candidate.meter}`} style={{ width: `${genome.scores[candidate.id]}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-5 border-t-2 border-dashed border-slate-900 pt-4 text-[10px] font-black uppercase tracking-wider">
-            <div className="flex justify-between gap-3">
-              <span>Genome</span>
-              <span>#{genome.serial}</span>
-            </div>
-            <code className="mt-2 block break-all rounded-lg bg-white px-2 py-1.5 text-[9px]">{dna.fingerprint}</code>
-          </div>
-        </aside>
-        <div className="mx-auto w-full max-w-[32rem]">
+    <section className="overflow-hidden rounded-2xl border-2 bg-slate-950 text-white shadow-[7px_7px_0_0_currentColor]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-700 p-5 md:px-7">
+        <h2 className="text-2xl font-black tracking-tight md:text-3xl">Your repo hatched a creature</h2>
+        <div className="flex gap-2 text-xs font-bold">
+          <span className="rounded-full border border-slate-600 px-3 py-1">{genome.rarity}</span>
+          <span className="rounded-full border border-slate-600 px-3 py-1">#{genome.serial}</span>
+        </div>
+      </header>
+
+      <div className="grid items-center gap-8 p-4 md:p-7 lg:grid-cols-[minmax(20rem,34rem)_minmax(18rem,1fr)]">
+        <div className="mx-auto w-full max-w-[34rem]">
           <Card3D>
             <TradeCard data={data} svgRef={svgRef} />
           </Card3D>
         </div>
-        <div className="self-center rounded-[1.75rem] border-2 bg-background p-5 shadow-[5px_5px_0_0_currentColor]">
-          <h3 className="text-2xl font-black">Save your creature</h3>
-          <div className="mt-5 grid gap-3">
-            <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]" onClick={download}>
+
+        <div className="space-y-5">
+          <div>
+            <h3 className="text-3xl font-black">{creature.label}</h3>
+            <div className="mt-5 grid gap-3">
+              {creatures.map((candidate) => (
+                <div key={candidate.id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs font-bold">
+                    <span>{candidate.label}</span>
+                    <span>{genome.scores[candidate.id]}</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className={`h-full rounded-full ${candidate.meter}`}
+                      style={{ width: `${genome.scores[candidate.id]}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_#475569]" onClick={download}>
               <Download /> Download SVG
             </Button>
             <Button
               variant="outline"
-              className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]"
+              className="h-11 rounded-xl border-2 bg-slate-900 text-sm text-white shadow-[3px_3px_0_0_#475569] hover:bg-slate-800 hover:text-white"
               onClick={() => void copy()}
             >
               {copyState === "copied" ? <Check /> : <Clipboard />}

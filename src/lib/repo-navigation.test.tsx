@@ -72,9 +72,9 @@ it("opens every repository insight tool and returns to the file browser", async 
     expect(await screen.findByRole("heading", { name: "Software architecture" })).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: /Security/ }));
     expect(screen.getByRole("heading", { name: "Security scan" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Quest log/ }));
-    expect(screen.getByRole("heading", { name: "Find your next move." })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Creature forge/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Next moves" }));
+    expect(screen.getByRole("heading", { name: "Next moves" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Card forge" }));
     expect(screen.getByRole("heading", { name: "Your repo hatched a creature" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));

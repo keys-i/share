@@ -3,50 +3,48 @@ import type { SystemMap, SystemZoneId } from "@/lib/arch";
 
 type DiagramMode = "system" | "runtime" | "delivery";
 type Point = { x: number; y: number; width: number; height: number; colour: string };
+type Edge = readonly [SystemZoneId, SystemZoneId, number];
 
 export const diagramModes: ReadonlyArray<{ id: DiagramMode; label: string }> = [
-  { id: "system", label: "System modules" },
-  { id: "runtime", label: "Likely runtime" },
-  { id: "delivery", label: "Delivery loop" },
+  { id: "system", label: "Modules" },
+  { id: "runtime", label: "Runtime flow" },
+  { id: "delivery", label: "Release flow" },
 ];
 
 const positions: Record<SystemZoneId, Point> = {
-  delivery: { x: 280, y: 20, width: 640, height: 150, colour: "#fb7185" },
-  entry: { x: 20, y: 220, width: 270, height: 320, colour: "#38bdf8" },
-  core: { x: 350, y: 205, width: 500, height: 350, colour: "#e879f9" },
-  data: { x: 910, y: 220, width: 270, height: 320, colour: "#fbbf24" },
-  quality: { x: 280, y: 590, width: 640, height: 140, colour: "#34d399" },
+  delivery: { x: 320, y: 24, width: 560, height: 142, colour: "#fb7185" },
+  entry: { x: 28, y: 218, width: 282, height: 326, colour: "#38bdf8" },
+  core: { x: 360, y: 194, width: 480, height: 374, colour: "#e879f9" },
+  data: { x: 890, y: 218, width: 282, height: 326, colour: "#fbbf24" },
+  quality: { x: 320, y: 618, width: 560, height: 118, colour: "#34d399" },
 };
 
-const edges: Record<DiagramMode, ReadonlyArray<[SystemZoneId, SystemZoneId, number]>> = {
+const edges: Record<DiagramMode, ReadonlyArray<Edge>> = {
   system: [
-    ["delivery", "entry", -45],
+    ["entry", "core", -28],
+    ["entry", "core", 34],
+    ["core", "data", -28],
+    ["data", "core", 44],
+    ["core", "quality", 24],
+    ["quality", "delivery", -42],
+    ["delivery", "entry", -48],
     ["delivery", "core", 0],
-    ["delivery", "data", 45],
-    ["entry", "core", -35],
-    ["entry", "core", 45],
-    ["core", "data", -35],
-    ["core", "data", 45],
-    ["core", "quality", -30],
-    ["data", "core", 80],
-    ["quality", "delivery", -80],
+    ["delivery", "data", 48],
   ],
   runtime: [
-    ["delivery", "entry", -30],
-    ["entry", "core", -55],
-    ["entry", "core", 55],
-    ["core", "data", -55],
-    ["core", "data", 55],
-    ["data", "core", 90],
-    ["core", "quality", 15],
+    ["entry", "core", -40],
+    ["entry", "core", 40],
+    ["core", "data", -40],
+    ["data", "core", 52],
+    ["core", "quality", 16],
   ],
   delivery: [
-    ["core", "quality", -20],
-    ["data", "quality", 40],
-    ["quality", "delivery", -90],
-    ["delivery", "entry", -45],
+    ["core", "quality", -18],
+    ["data", "quality", 34],
+    ["quality", "delivery", -54],
+    ["delivery", "entry", -42],
     ["delivery", "core", 0],
-    ["delivery", "data", 45],
+    ["delivery", "data", 42],
   ],
 };
 
@@ -55,9 +53,21 @@ function centre(id: SystemZoneId) {
   return { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 };
 }
 
-function curve(from: SystemZoneId, to: SystemZoneId, bend: number) {
+function anchor(from: SystemZoneId, to: SystemZoneId) {
+  const source = positions[from];
   const start = centre(from);
   const end = centre(to);
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return { x: dx > 0 ? source.x + source.width : source.x, y: start.y };
+  }
+  return { x: start.x, y: dy > 0 ? source.y + source.height : source.y };
+}
+
+function curve(from: SystemZoneId, to: SystemZoneId, bend: number) {
+  const start = anchor(from, to);
+  const end = anchor(to, from);
   const midX = (start.x + end.x) / 2;
   const midY = (start.y + end.y) / 2;
   const dx = end.x - start.x;
@@ -69,7 +79,7 @@ function curve(from: SystemZoneId, to: SystemZoneId, bend: number) {
 }
 
 function shortPath(path: string) {
-  return path.length <= 23 ? path : `…${path.slice(-22)}`;
+  return path.length <= 24 ? path : `…${path.slice(-23)}`;
 }
 
 export function ArchitectureDiagram({
@@ -85,68 +95,124 @@ export function ArchitectureDiagram({
 }) {
   const id = useId();
   const arrowId = `${id}-arrow`;
-  const shadowId = `${id}-shadow`;
+  const gridId = `${id}-grid`;
+  const glowId = `${id}-glow`;
   const visibleZones = new Set(map.zones.map(({ id }) => id));
+
   return (
-    <div className="overflow-x-auto rounded-[1.75rem] border-2 bg-slate-950 p-2 shadow-[5px_5px_0_0_#0f172a] md:p-4">
+    <div className="overflow-x-auto rounded-2xl border-2 bg-slate-950 p-2 shadow-[5px_5px_0_0_#0f172a] md:p-4">
       <svg
-        viewBox="0 0 1200 750"
+        viewBox="0 0 1200 760"
         role="img"
         aria-label={`${diagramModes.find(({ id }) => id === mode)?.label} architecture diagram`}
-        className="min-w-[760px]"
+        className="min-w-[780px]"
       >
         <defs>
-          <marker id={arrowId} markerHeight="8" markerWidth="8" orient="auto-start-reverse" refX="7" refY="4">
-            <path d="M0 0 8 4 0 8Z" fill="#94a3b8" />
+          <marker
+            id={arrowId}
+            markerHeight="10"
+            markerUnits="userSpaceOnUse"
+            markerWidth="10"
+            orient="auto-start-reverse"
+            refX="9"
+            refY="5"
+          >
+            <path d="M0 0 10 5 0 10Z" fill="#cbd5e1" />
           </marker>
-          <filter id={shadowId} x="-10%" width="120%" y="-10%" height="125%">
-            <feDropShadow dx="0" dy="5" floodColor="#020617" floodOpacity="0.55" stdDeviation="4" />
+          <pattern id={gridId} width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M30 0H0V30" fill="none" stroke="#334155" strokeOpacity="0.42" />
+          </pattern>
+          <filter id={glowId} x="-30%" width="160%" y="-30%" height="160%">
+            <feDropShadow dx="0" dy="0" floodColor="#94a3b8" floodOpacity="0.35" stdDeviation="5" />
           </filter>
         </defs>
-        <g fill="none" markerEnd={`url(#${arrowId})`} stroke="#94a3b8" strokeDasharray="8 8" strokeWidth="3">
+
+        <rect width="1200" height="760" rx="24" fill="#080d18" />
+        <rect width="1200" height="760" rx="24" fill={`url(#${gridId})`} />
+
+        <g fill="none" markerEnd={`url(#${arrowId})`} strokeLinecap="round">
           {edges[mode]
             .filter(([from, to]) => visibleZones.has(from) && visibleZones.has(to))
-            .map(([from, to, bend]) => (
-              <path key={`${from}-${to}-${bend}`} d={curve(from, to, bend)} />
+            .map(([from, to, bend], index) => (
+              <g key={`${from}-${to}-${bend}`}>
+                <path d={curve(from, to, bend)} stroke="#020617" strokeWidth="10" />
+                <path
+                  d={curve(from, to, bend)}
+                  stroke={positions[to].colour}
+                  strokeDasharray={index % 2 ? "5 10" : "12 8"}
+                  strokeOpacity="0.86"
+                  strokeWidth="3"
+                />
+              </g>
             ))}
         </g>
+
         {map.zones.map((zone) => {
           const box = positions[zone.id];
           const wide = zone.id === "delivery" || zone.id === "quality";
-          const columns = wide ? 4 : zone.id === "core" ? 3 : 2;
+          const columns = wide ? 4 : zone.id === "core" ? 2 : 2;
           const gap = 10;
-          const itemWidth = (box.width - 30 - gap * (columns - 1)) / columns;
-          const itemHeight = zone.id === "quality" ? 38 : 50;
+          const itemWidth = (box.width - 32 - gap * (columns - 1)) / columns;
+          const itemHeight = wide ? 34 : zone.id === "core" ? 56 : 48;
+          const maxFiles = Math.max(...zone.items.map(({ files }) => files), 1);
           return (
-            <g key={zone.id} filter={`url(#${shadowId})`}>
+            <g key={zone.id} filter={`url(#${glowId})`}>
               <rect
                 x={box.x}
                 y={box.y}
                 width={box.width}
                 height={box.height}
-                rx="25"
+                rx="22"
                 fill="#111827"
                 stroke={box.colour}
-                strokeWidth="4"
+                strokeWidth="3"
               />
-              <rect x={box.x} y={box.y} width={box.width} height="48" rx="22" fill={box.colour} />
-              <rect x={box.x} y={box.y + 25} width={box.width} height="23" fill={box.colour} />
+              <path
+                d={`M ${box.x + 22} ${box.y + 50} H ${box.x + box.width - 22}`}
+                stroke={box.colour}
+                strokeOpacity="0.45"
+              />
+              <rect x={box.x} y={box.y} width="8" height={box.height} rx="4" fill={box.colour} />
+              <circle cx={box.x + 28} cy={box.y + 27} r="7" fill={box.colour} />
               <text
-                x={box.x + 18}
-                y={box.y + 31}
-                fill="#0f172a"
+                x={box.x + 45}
+                y={box.y + 33}
+                fill="#f8fafc"
                 fontFamily="ui-sans-serif, system-ui"
                 fontSize="17"
-                fontWeight="900"
+                fontWeight="850"
               >
                 {zone.label}
               </text>
+              <rect
+                x={box.x + box.width - 54}
+                y={box.y + 15}
+                width="34"
+                height="24"
+                rx="12"
+                fill={box.colour}
+                fillOpacity="0.18"
+                stroke={box.colour}
+              />
+              <text
+                x={box.x + box.width - 37}
+                y={box.y + 31}
+                fill={box.colour}
+                fontFamily="ui-monospace, monospace"
+                fontSize="11"
+                fontWeight="900"
+                textAnchor="middle"
+              >
+                {zone.items.length}
+              </text>
+
               {zone.items.map((item, index) => {
                 const column = index % columns;
                 const row = Math.floor(index / columns);
-                const x = box.x + 15 + column * (itemWidth + gap);
-                const y = box.y + 62 + row * (itemHeight + 10);
+                const x = box.x + 16 + column * (itemWidth + gap);
+                const y = box.y + 62 + row * (itemHeight + 9);
                 const selected = item.path === selectedPath;
+                const meterWidth = Math.max(8, ((itemWidth - 28) * item.files) / maxFiles);
                 return (
                   <a
                     key={item.path}
@@ -164,18 +230,26 @@ export function ArchitectureDiagram({
                       y={y}
                       width={itemWidth}
                       height={itemHeight}
-                      rx="12"
-                      fill={selected ? "#fef08a" : "#f8fafc"}
-                      stroke={selected ? "#facc15" : "#475569"}
-                      strokeWidth={selected ? 4 : 2}
+                      rx="10"
+                      fill={selected ? box.colour : "#1e293b"}
+                      stroke={selected ? "#fff" : "#475569"}
+                      strokeWidth={selected ? 3 : 1.5}
                     />
-                    <circle cx={x + 15} cy={y + itemHeight / 2} r="5" fill={box.colour} />
+                    <rect
+                      x={x + 12}
+                      y={y + itemHeight - 9}
+                      width={meterWidth}
+                      height="3"
+                      rx="1.5"
+                      fill={selected ? "#0f172a" : box.colour}
+                      opacity="0.9"
+                    />
                     <text
-                      x={x + 27}
-                      y={y + itemHeight / 2 + 4}
-                      fill="#0f172a"
+                      x={x + 12}
+                      y={y + (wide ? 21 : 23)}
+                      fill={selected ? "#0f172a" : "#f8fafc"}
                       fontFamily="ui-monospace, monospace"
-                      fontSize="10.5"
+                      fontSize={wide ? "9.5" : "10"}
                       fontWeight="800"
                     >
                       {shortPath(item.path)}

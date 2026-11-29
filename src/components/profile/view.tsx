@@ -166,7 +166,7 @@ export function ProfileView({ username }: { username: string }) {
                     analysis.languages
                       .slice(0, 3)
                       .map(([name]) => name)
-                      .join(" · ") || "No language data",
+                      .join(", ") || "No language data",
                   colour: "border-violet-500 bg-violet-100",
                 },
                 {

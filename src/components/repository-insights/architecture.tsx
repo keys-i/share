@@ -1,4 +1,4 @@
-import { Check, ExternalLink, GitBranch } from "lucide-react";
+import { ExternalLink, GitBranch } from "lucide-react";
 import { useId, useState } from "react";
 import type { SystemMap, SystemZoneId } from "@/lib/arch";
 import { formatBytes } from "@/lib/repo-insights";
@@ -45,6 +45,11 @@ export function ArchitecturePanel({
           <h2 id={titleId} className="text-xl font-semibold">
             Software architecture
           </h2>
+          {treeTruncated && (
+            <span className="rounded-full border border-amber-400 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950">
+              Partial map
+            </span>
+          )}
         </div>
         <fieldset className="flex gap-1 overflow-x-auto">
           <legend className="sr-only">Architecture view</legend>
@@ -64,7 +69,7 @@ export function ArchitecturePanel({
 
       <div className="p-4 md:p-6">
         {isLoading ? (
-          <div className="grid min-h-80 place-items-center rounded-[1.5rem] border-2 border-dashed bg-sky-50 font-black text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
+          <div className="grid min-h-80 place-items-center rounded-2xl border-2 border-dashed bg-sky-50 font-bold text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
             Mapping modules…
           </div>
         ) : map.zones.length ? (
@@ -73,82 +78,64 @@ export function ArchitecturePanel({
 
             {selectedZone && selectedItem && (
               <div
-                className={`grid gap-4 rounded-[1.75rem] border-2 p-4 md:grid-cols-[1fr_1.2fr] md:p-5 ${zoneStyle[selectedZone.id]}`}
+                className={`grid gap-4 rounded-2xl border-2 p-4 lg:grid-cols-[1.2fr_0.9fr_0.9fr] ${zoneStyle[selectedZone.id]}`}
               >
-                <div>
-                  <p className="text-xs font-black">{selectedZone.label}</p>
-                  <h3 className="mt-1 break-all font-mono text-xl font-black">{selectedItem.path}</h3>
-                  <div className="mt-3 flex gap-2 text-xs font-bold">
+                <div className="min-w-0">
+                  <span className="inline-flex rounded-full border px-2.5 py-1 text-xs font-bold">
+                    {selectedZone.label}
+                  </span>
+                  <h3 className="mt-3 break-all font-mono text-lg font-black">{selectedItem.path}</h3>
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
                     <span className="rounded-full border px-3 py-1">{selectedItem.files} files</span>
                     <span className="rounded-full border px-3 py-1">{formatBytes(selectedItem.bytes)}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onOpenPath(selectedItem.path, selectedItem.type)}
-                    className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border-2 bg-slate-950 px-4 py-2 text-sm font-black text-white shadow-[3px_3px_0_0_currentColor] transition hover:-translate-y-0.5"
+                    className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border-2 bg-slate-950 px-4 py-2 text-sm font-black text-white shadow-[3px_3px_0_0_currentColor] transition hover:-translate-y-0.5 dark:bg-white dark:text-slate-950"
                   >
                     Open path <ExternalLink className="size-4" />
                   </button>
                 </div>
-                <ul className="grid gap-2">
-                  {selectedZone.checks.map((check) => (
-                    <li
-                      key={check}
-                      className="flex items-center gap-3 rounded-xl border-2 bg-white/70 p-3 text-sm font-bold text-slate-950 dark:bg-slate-950/35 dark:text-white"
-                    >
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 bg-emerald-200 text-emerald-950">
-                        <Check className="size-4" />
-                      </span>
-                      {check}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-2xl border-2 border-sky-400 bg-sky-50 p-4 dark:bg-sky-950/30">
-                <strong className="text-sm font-black">Entry points</strong>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {map.entryPoints.map((node) => (
-                    <button
-                      key={node.path}
-                      type="button"
-                      onClick={() => onOpenPath(node.path, node.type)}
-                      className="rounded-lg border-2 bg-background px-2 py-1 font-mono text-[11px] font-bold"
-                    >
-                      {node.path}
-                    </button>
-                  ))}
-                  {!map.entryPoints.length && <span className="text-xs text-muted-foreground">None detected</span>}
+                <div className="min-w-0 rounded-xl border-2 bg-white/70 p-3 text-slate-950 dark:bg-slate-950/35 dark:text-white">
+                  <h3 className="font-bold">Entry points</h3>
+                  <div className="mt-3 grid gap-2">
+                    {map.entryPoints.slice(0, 4).map((node) => (
+                      <button
+                        key={node.path}
+                        type="button"
+                        onClick={() => onOpenPath(node.path, node.type)}
+                        className="truncate rounded-lg border bg-background px-2.5 py-2 text-left font-mono text-[11px] font-bold"
+                      >
+                        {node.path}
+                      </button>
+                    ))}
+                    {!map.entryPoints.length && <span className="text-xs opacity-65">None detected</span>}
+                  </div>
+                </div>
+
+                <div className="min-w-0 rounded-xl border-2 bg-white/70 p-3 text-slate-950 dark:bg-slate-950/35 dark:text-white">
+                  <h3 className="font-bold">Trust boundaries</h3>
+                  <div className="mt-3 grid gap-2">
+                    {map.boundaries.slice(0, 4).map((node) => (
+                      <button
+                        key={node.path}
+                        type="button"
+                        onClick={() => onOpenPath(node.path, node.type)}
+                        className="truncate rounded-lg border bg-background px-2.5 py-2 text-left font-mono text-[11px] font-bold"
+                      >
+                        {node.path}
+                      </button>
+                    ))}
+                    {!map.boundaries.length && <span className="text-xs opacity-65">None detected</span>}
+                  </div>
                 </div>
               </div>
-              <div className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 dark:bg-rose-950/30">
-                <strong className="text-sm font-black">Trust boundaries</strong>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {map.boundaries.slice(0, 6).map((node) => (
-                    <button
-                      key={node.path}
-                      type="button"
-                      onClick={() => onOpenPath(node.path, node.type)}
-                      className="rounded-lg border-2 bg-background px-2 py-1 font-mono text-[11px] font-bold"
-                    >
-                      {node.path}
-                    </button>
-                  ))}
-                  {!map.boundaries.length && <span className="text-xs text-muted-foreground">None detected</span>}
-                </div>
-              </div>
-            </div>
-
-            {treeTruncated && (
-              <p className="rounded-xl border-2 border-amber-400 bg-amber-100 p-3 text-xs font-bold text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
-                Partial GitHub tree. The diagram uses the available paths.
-              </p>
             )}
           </div>
         ) : (
-          <p className="rounded-[1.5rem] border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
             No repository tree is available.
           </p>
         )}

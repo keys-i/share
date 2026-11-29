@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, FileSearch, LoaderCircle, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Check, LoaderCircle, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import type { SecurityAnalysis } from "@/lib/security";
 import type { TreeNode } from "@/lib/types/github";
@@ -31,24 +31,33 @@ export function SecurityLab({
           <span className="grid size-9 place-items-center rounded-md border bg-muted/40">
             <ShieldAlert className="size-5" />
           </span>
-          <div>
-            <h2 className="text-xl font-semibold">Security scan</h2>
-            <p className="text-sm text-muted-foreground">
-              {isLoading
-                ? "Scanning source…"
-                : error
-                  ? "Source scan unavailable"
-                  : `${analysis.scanCount} high-signal files scanned`}
-            </p>
-          </div>
+          <h2 className="text-xl font-semibold">Security scan</h2>
         </div>
-        <div className="flex gap-2 text-xs font-medium">
+        <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <span className="rounded-full border px-3 py-1">{analysis.scanCount} files scanned</span>
+          <span className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+            {analysis.controlCount} clear
+          </span>
           <span className="rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
             {riskCount} risk
           </span>
-          <span className="rounded-full border px-3 py-1">{analysis.controlCount} clear</span>
         </div>
       </header>
+
+      <div className="grid h-2 grid-cols-6" aria-hidden="true">
+        {analysis.findings.map((finding) => (
+          <span
+            key={finding.id}
+            className={
+              finding.status === "strong"
+                ? "bg-emerald-500"
+                : finding.status === "risk"
+                  ? "bg-rose-500"
+                  : "bg-amber-400"
+            }
+          />
+        ))}
+      </div>
 
       {error && (
         <p
@@ -64,73 +73,78 @@ export function SecurityLab({
           <LoaderCircle className="size-7 animate-spin text-muted-foreground" aria-label="Scanning source files" />
         </div>
       ) : (
-        <div className="grid lg:grid-cols-[18rem_1fr]">
-          <div className="border-b p-3 lg:border-r lg:border-b-0">
-            <div className="space-y-1">
-              {analysis.findings.map((finding) => (
-                <button
-                  key={finding.id}
-                  type="button"
-                  onClick={() => setSelectedId(finding.id)}
-                  aria-pressed={selected?.id === finding.id}
-                  className="flex w-full items-start gap-3 rounded-md border border-transparent p-3 text-left hover:bg-muted/60 aria-pressed:border-border aria-pressed:bg-muted"
+        <div className="grid lg:grid-cols-[20rem_1fr]">
+          <div className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-1 lg:border-r lg:border-b-0">
+            {analysis.findings.map((finding) => (
+              <button
+                key={finding.id}
+                type="button"
+                onClick={() => setSelectedId(finding.id)}
+                aria-pressed={selected?.id === finding.id}
+                className="flex min-h-16 w-full items-center gap-3 rounded-lg border border-transparent p-3 text-left transition hover:bg-muted/60 aria-pressed:border-slate-950 aria-pressed:bg-muted dark:aria-pressed:border-white"
+              >
+                <span
+                  className={`grid size-9 shrink-0 place-items-center rounded-full ${
+                    finding.status === "strong"
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950"
+                      : finding.status === "risk"
+                        ? "bg-rose-100 text-rose-700 dark:bg-rose-950"
+                        : "bg-amber-100 text-amber-700 dark:bg-amber-950"
+                  }`}
                 >
-                  {finding.status === "strong" ? (
-                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                  ) : (
-                    <AlertTriangle
-                      className={`mt-0.5 size-4 shrink-0 ${finding.status === "risk" ? "text-rose-600" : "text-amber-600"}`}
-                    />
-                  )}
-                  <span>
-                    <strong className="block text-sm font-semibold">{finding.title}</strong>
-                    <span className="mt-1 block text-xs text-muted-foreground">{finding.evidence.length} matches</span>
+                  {finding.status === "strong" ? <Check className="size-4" /> : <AlertTriangle className="size-4" />}
+                </span>
+                <span className="min-w-0">
+                  <strong className="block truncate text-sm font-semibold">{finding.title}</strong>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {finding.evidence.length} {finding.evidence.length === 1 ? "match" : "matches"}
                   </span>
-                </button>
-              ))}
-            </div>
+                </span>
+              </button>
+            ))}
           </div>
 
           {selected && (
             <article className="p-4 md:p-6">
-              <div className={`rounded-lg border p-4 ${statusStyles[selected.status]}`}>
-                <div className="flex items-start gap-3">
-                  <FileSearch className="mt-0.5 size-5 shrink-0" />
-                  <div>
-                    <h3 className="font-semibold">{selected.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{selected.detail}</p>
-                  </div>
+              <div className={`rounded-xl border-2 p-5 ${statusStyles[selected.status]}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h3 className="text-xl font-bold">{selected.title}</h3>
+                  <span className="rounded-full border px-3 py-1 text-xs font-bold">
+                    {selected.status === "strong" ? "Clear" : selected.status === "risk" ? "Risk" : "Review"}
+                  </span>
                 </div>
-                <p className="mt-4 rounded-md border bg-background p-3 text-sm font-medium">{selected.action}</p>
+                <p className="mt-3 text-sm leading-6">{selected.detail}</p>
+                <p className="mt-4 flex gap-3 rounded-lg border-2 bg-background p-3 text-sm font-semibold">
+                  <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+                  {selected.action}
+                </p>
               </div>
 
-              <div className="mt-4">
-                <h4 className="mb-2 text-sm font-semibold">Evidence</h4>
-                {selected.evidence.length ? (
-                  <div className="overflow-hidden rounded-lg border">
-                    {selected.evidence.map((evidence, index) => (
-                      <button
-                        key={`${evidence.path}:${evidence.line ?? 0}`}
-                        type="button"
-                        onClick={() => onOpenPath(evidence.path, "blob")}
-                        className={`block w-full p-3 text-left hover:bg-muted/50 ${index ? "border-t" : ""}`}
-                      >
-                        <span className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
-                          {evidence.path}
-                          {evidence.line ? `:${evidence.line}` : ""}
-                        </span>
-                        {evidence.excerpt && (
-                          <code className="mt-2 block overflow-x-auto whitespace-pre rounded bg-slate-950 px-3 py-2 text-xs text-slate-100">
-                            {evidence.excerpt}
-                          </code>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No matches.</p>
-                )}
-              </div>
+              <h4 className="mt-6 text-base font-semibold">Evidence</h4>
+              {selected.evidence.length ? (
+                <div className="mt-3 overflow-hidden rounded-lg border">
+                  {selected.evidence.map((evidence, index) => (
+                    <button
+                      key={`${evidence.path}:${evidence.line ?? 0}`}
+                      type="button"
+                      onClick={() => onOpenPath(evidence.path, "blob")}
+                      className={`block w-full p-3 text-left hover:bg-muted/50 ${index ? "border-t" : ""}`}
+                    >
+                      <span className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                        {evidence.path}
+                        {evidence.line ? `:${evidence.line}` : ""}
+                      </span>
+                      {evidence.excerpt && (
+                        <code className="mt-2 block overflow-x-auto whitespace-pre rounded bg-slate-950 px-3 py-2 text-xs text-slate-100">
+                          {evidence.excerpt}
+                        </code>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No matches.</p>
+              )}
             </article>
           )}
         </div>

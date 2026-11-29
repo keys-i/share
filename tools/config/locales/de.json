@@ -18,7 +18,7 @@
     "useCases": "Anwendungsfälle",
     "createLink": "Repository ausprobieren",
     "heading": "Jedes Repository verstehen. Privaten Code sicher teilen.",
-    "intro": "Architektur abbilden, abgeleitete Engineering-Signale erkennen, eine überzeugende README erstellen oder privaten Code schreibgeschützt teilen — mit nur einer Repository-URL.",
+    "intro": "Architektur abbilden, abgeleitete Engineering-Signale erkennen, eine überzeugende README erstellen oder privaten Code schreibgeschützt mit nur einer Repository-URL teilen.",
     "essentials": "Repository-Analyse und Teilen",
     "architecture": "Interaktive Architektur",
     "architectureDescription": "Abgeleitete Produkt-, Qualitäts-, Delivery-, Dokumentations-, Asset- und Fundament-Schichten erkunden.",

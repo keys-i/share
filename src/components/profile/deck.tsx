@@ -21,7 +21,7 @@ function cardData(kind: DeckKind, user: GitHubUser, repos: ProfileRepo[]): Trade
   if (kind === "portfolio") {
     return {
       title: user.name ?? user.login,
-      subtitle: `@${user.login} · public portfolio edition`,
+      subtitle: `@${user.login} / public portfolio edition`,
       number: "PRT-002",
       type: "builder",
       hp: Math.min(999, originals.length * 8 + stars),
@@ -47,7 +47,7 @@ function cardData(kind: DeckKind, user: GitHubUser, repos: ProfileRepo[]): Trade
   if (kind === "stack") {
     return {
       title: user.name ?? user.login,
-      subtitle: `@${user.login} · stack identity edition`,
+      subtitle: `@${user.login} / stack identity edition`,
       number: "STK-003",
       type: "alchemist",
       hp: Math.min(999, languages.size * 22 + originals.length * 4),
@@ -72,7 +72,7 @@ function cardData(kind: DeckKind, user: GitHubUser, repos: ProfileRepo[]): Trade
   }
   return {
     title: user.name ?? user.login,
-    subtitle: `@${user.login} · ${user.type.toLowerCase()} profile edition`,
+    subtitle: `@${user.login} / ${user.type.toLowerCase()} profile edition`,
     number: "ID-001",
     type: user.type === "Organization" ? "guild" : "creator",
     hp: Math.min(999, user.followers + originals.length * 6),

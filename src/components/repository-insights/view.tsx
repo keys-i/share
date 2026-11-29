@@ -15,36 +15,31 @@ type Workspace = "brief" | "architecture" | "security" | "deck";
 const workspaces = [
   {
     id: "architecture",
-    label: "System map",
-    detail: "Multi-view diagram",
+    label: "Architecture",
     icon: MapIcon,
     colour: "text-blue-600 dark:text-blue-400",
   },
   {
     id: "security",
-    label: "Security",
-    detail: "Source scan",
+    label: "Security scan",
     icon: ShieldCheck,
     colour: "text-emerald-600 dark:text-emerald-400",
   },
   {
     id: "brief",
-    label: "Quest log",
-    detail: "Next moves",
+    label: "Next moves",
     icon: Compass,
     colour: "text-amber-600 dark:text-amber-400",
   },
   {
     id: "deck",
-    label: "Creature forge",
-    detail: "Autoforged collectible",
+    label: "Card forge",
     icon: Images,
     colour: "text-rose-600 dark:text-rose-400",
   },
 ] satisfies ReadonlyArray<{
   id: Workspace;
   label: string;
-  detail: string;
   icon: typeof MapIcon;
   colour: string;
 }>;
@@ -102,7 +97,7 @@ export function RepositoryInsights({
       </h1>
       <nav className="border-b" aria-label="Repository tools">
         <div role="tablist" aria-label="Repository insight tools" className="flex gap-1 overflow-x-auto">
-          {workspaces.map(({ id, label, detail, icon: Icon, colour }) => {
+          {workspaces.map(({ id, label, icon: Icon, colour }) => {
             const selected = workspace === id;
             return (
               <button
@@ -121,7 +116,6 @@ export function RepositoryInsights({
               >
                 <Icon className={`size-4 ${colour}`} />
                 <span>{label}</span>
-                <span className="hidden text-xs font-normal text-muted-foreground lg:inline">{detail}</span>
               </button>
             );
           })}

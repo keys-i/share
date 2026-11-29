@@ -14,95 +14,179 @@ export type TradeCardData = {
   moves: Array<{ name: string; power: string; detail?: string }>;
 };
 
-function Mascot({ accent, glow, type }: { accent: string; glow: string; type: string }) {
-  const guardian = type === "guardian";
-  const craft = type === "craft";
-  const momentum = type === "momentum";
+function seedFrom(value: string) {
+  let seed = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    seed = Math.imul(seed ^ value.charCodeAt(index), 16777619);
+  }
+  return seed >>> 0;
+}
+
+function Creature({ accent, glow, type, serial }: { accent: string; glow: string; type: string; serial: string }) {
+  const seed = seedFrom(serial);
+  const guardian = type === "guardian" || type === "guild";
+  const craft = type === "craft" || type === "alchemist";
+  const momentum = type === "momentum" || type === "builder";
+  const eyeOffset = 2 + (seed % 5);
+  const crest = 26 + (seed % 18);
+  const spotOne = 55 + (seed % 25);
+  const spotTwo = 135 + ((seed >>> 4) % 25);
 
   return (
-    <g transform="translate(98 128) scale(1.1)">
-      <path
-        d="M47 164c-27-19-41-48-35-79 6-32 26-57 55-66 17-32 42-29 58-5 31-1 59 16 72 44 13 29 8 63-13 87-24 27-53 38-86 32-18 7-35 3-51-13Z"
-        fill={glow}
-        stroke="#111827"
-        strokeWidth="7"
-      />
-      {guardian ? (
+    <g transform="translate(83 124)">
+      <ellipse cx="137" cy="246" rx="105" ry="24" fill="#020617" fillOpacity="0.48" />
+      <circle cx="137" cy="123" r="118" fill="none" stroke="#fff" strokeOpacity="0.24" strokeWidth="2" />
+      <circle cx="137" cy="123" r="98" fill="none" stroke={accent} strokeDasharray="5 9" strokeWidth="3" />
+
+      {momentum ? (
         <path
-          d="M62 64c7-31 26-49 52-51 28 2 48 20 56 51l-18 18-38-20-37 20Z"
+          d="M222 150c42-27 58-15 39 10 30 0 31 16 2 24 18 21 0 31-31 16"
           fill={accent}
-          stroke="#111827"
-          strokeLinejoin="round"
-          strokeWidth="7"
-        />
-      ) : craft ? (
-        <g>
-          <path
-            d="M93 7h33v13l-7 10 29 43H71l29-43-7-10Z"
-            fill={accent}
-            stroke="#111827"
-            strokeLinejoin="round"
-            strokeWidth="7"
-          />
-          <circle cx="73" cy="18" r="8" fill={accent} stroke="#111827" strokeWidth="5" />
-          <circle cx="151" cy="5" r="6" fill={glow} stroke="#111827" strokeWidth="4" />
-        </g>
-      ) : momentum ? (
-        <path
-          d="m71 66 38-58-2 39 48-25-32 54-29-17Z"
-          fill={accent}
-          stroke="#111827"
+          stroke="#07111f"
+          strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="7"
         />
       ) : (
-        <path d="m71 54 26-35 20 39 33-31 5 48" fill={accent} stroke="#111827" strokeLinejoin="round" strokeWidth="7" />
+        <path
+          d="M222 165c39 7 52 34 23 43-22 7-38-9-30-25 7-14 25-14 34-4"
+          fill="none"
+          stroke={accent}
+          strokeLinecap="round"
+          strokeWidth="13"
+        />
       )}
-      <circle cx="74" cy="101" r="10" fill="#111827" />
-      <circle cx="145" cy="101" r="10" fill="#111827" />
-      <circle cx="70" cy="97" r="3" fill="white" />
-      <circle cx="141" cy="97" r="3" fill="white" />
-      <path d="M83 132c17 17 36 17 52 0" fill="none" stroke="#111827" strokeLinecap="round" strokeWidth="8" />
-      <path d="m41 128-28 13m169-13 27 13" stroke="#111827" strokeLinecap="round" strokeWidth="7" />
-      <circle cx="49" cy="120" r="12" fill={accent} opacity="0.7" />
-      <circle cx="169" cy="120" r="12" fill={accent} opacity="0.7" />
+
+      <path
+        d="M60 169C36 129 44 75 77 47c16-14 33-21 54-22 29-20 66-4 75 24 31 23 39 70 20 107 13 31 2 67-26 83-22 13-46 11-64-3-23 17-54 17-77 0-25-18-32-47-17-72Z"
+        fill={glow}
+        stroke="#07111f"
+        strokeLinejoin="round"
+        strokeWidth="8"
+      />
+
       {guardian ? (
-        <path
-          d="m109 140 22 8v18c0 14-9 23-22 29-13-6-22-15-22-29v-18Z"
-          fill={accent}
-          stroke="#111827"
-          strokeLinejoin="round"
-          strokeWidth="5"
-        />
+        <g>
+          <path
+            d={`M72 73 86 ${18 - crest / 5}l35 38 17-48 22 48 37-39 12 58`}
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="8"
+          />
+          <path
+            d="M69 157 37 172l21 18 18-12m130-21 31 15-20 18-19-12"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="7"
+          />
+        </g>
       ) : craft ? (
-        <path
-          d="M97 145h24v9l14 23c3 6-1 13-8 13H91c-7 0-11-7-8-13l14-23Z"
-          fill={accent}
-          stroke="#111827"
-          strokeLinejoin="round"
-          strokeWidth="5"
-        />
+        <g>
+          <path
+            d="m78 63 31-50 22 27 28-35 38 60-28 16H104Z"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="8"
+          />
+          <circle cx="109" cy="13" r="9" fill="#fff" stroke="#07111f" strokeWidth="5" />
+          <circle cx="184" cy="9" r="6" fill={glow} stroke="#07111f" strokeWidth="4" />
+        </g>
       ) : momentum ? (
         <path
-          d="m113 139-19 29h16l-9 26 26-35h-17Z"
+          d="m72 71 39-62 2 40 50-33-16 43 49-13-34 38Z"
           fill={accent}
-          stroke="#111827"
+          stroke="#07111f"
           strokeLinejoin="round"
-          strokeWidth="5"
+          strokeWidth="8"
         />
-      ) : null}
+      ) : (
+        <path
+          d={`m70 69 30-${crest} 24 ${crest - 9} 22-${crest + 5} 21 ${crest + 10} 38-${crest - 7} 5 61`}
+          fill={accent}
+          stroke="#07111f"
+          strokeLinejoin="round"
+          strokeWidth="8"
+        />
+      )}
+
+      <path
+        d="M74 178c-28 10-43 28-34 44 8 14 27 10 43-10m116-34c29 10 43 28 35 44-8 14-28 10-43-10"
+        fill={glow}
+        stroke="#07111f"
+        strokeLinecap="round"
+        strokeWidth="8"
+      />
+      <path d="M96 222 82 255m98-33 14 33" stroke="#07111f" strokeLinecap="round" strokeWidth="11" />
+      <path d="M69 255h38m65 0h38" stroke="#07111f" strokeLinecap="round" strokeWidth="12" />
+
+      <ellipse cx="96" cy="119" rx="17" ry="20" fill="#07111f" />
+      <ellipse cx="177" cy="119" rx="17" ry="20" fill="#07111f" />
+      <circle cx={91 + eyeOffset} cy="112" r="5" fill="white" />
+      <circle cx={172 + eyeOffset} cy="112" r="5" fill="white" />
+      <circle cx="96" cy="126" r="3" fill={accent} />
+      <circle cx="177" cy="126" r="3" fill={accent} />
+      <path d="M111 153c15 14 35 14 51 0" fill="none" stroke="#07111f" strokeLinecap="round" strokeWidth="8" />
+      <path d="m130 141 7-5 7 5-7 7Z" fill={accent} stroke="#07111f" strokeLinejoin="round" strokeWidth="3" />
+      <circle cx={spotOne} cy="142" r="12" fill={accent} fillOpacity="0.48" />
+      <circle cx={spotTwo} cy="143" r="10" fill={accent} fillOpacity="0.48" />
+
+      <g transform="translate(106 175)">
+        {guardian ? (
+          <path
+            d="m31 0 29 11v24c0 18-12 31-29 39C14 66 2 53 2 35V11Z"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="6"
+          />
+        ) : craft ? (
+          <path
+            d="M18 0h26v11l19 34c4 8-1 17-11 17H10C1 62-4 53 0 45l18-34Z"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="6"
+          />
+        ) : momentum ? (
+          <path
+            d="m37 0-29 38h21L18 70l39-48H35Z"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="6"
+          />
+        ) : (
+          <path
+            d="M31 0 42 21l23 3-17 17 4 24-21-11L9 65l4-24L-4 24l24-3Z"
+            fill={accent}
+            stroke="#07111f"
+            strokeLinejoin="round"
+            strokeWidth="6"
+          />
+        )}
+      </g>
+
+      <g fill="#fff" stroke="#07111f" strokeWidth="3">
+        <path d="m30 89 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" />
+        <path d="m239 92 4 8 9 1-7 7 2 9-8-4-8 4 2-9-7-7 9-1Z" />
+        <circle cx="239" cy="43" r="7" fill={accent} />
+      </g>
     </g>
   );
 }
 
 export function TradeCard({ data, svgRef }: { data: TradeCardData; svgRef?: Ref<SVGSVGElement> }) {
   const id = useId();
-  const holoId = `${id}-holo`;
-  const glowId = `${id}-glow`;
-  const foilId = `${id}-foil`;
+  const frameId = `${id}-frame`;
   const artId = `${id}-art`;
+  const foilId = `${id}-foil`;
+  const clipId = `${id}-clip`;
   const shadowId = `${id}-shadow`;
   const hp = Math.max(1, Math.min(999, Math.round(data.hp)));
+
   return (
     <svg
       ref={svgRef}
@@ -113,192 +197,188 @@ export function TradeCard({ data, svgRef }: { data: TradeCardData; svgRef?: Ref<
       className="h-auto w-full rounded-[1.75rem] shadow-[8px_8px_0_0_currentColor]"
     >
       <defs>
-        <linearGradient id={holoId} x1="0" x2="1" y1="0" y2="1">
+        <linearGradient id={frameId} x1="0" x2="1" y1="0" y2="1">
           <stop offset="0" stopColor={data.accent} />
-          <stop offset="0.22" stopColor="#f0abfc" />
-          <stop offset="0.45" stopColor="#fde68a" />
-          <stop offset="0.68" stopColor="#67e8f9" />
-          <stop offset="0.86" stopColor="#c4b5fd" />
+          <stop offset="0.22" stopColor="#f8fafc" />
+          <stop offset="0.4" stopColor="#f59e0b" />
+          <stop offset="0.62" stopColor="#22d3ee" />
+          <stop offset="0.82" stopColor="#f8fafc" />
           <stop offset="1" stopColor={data.accent} />
         </linearGradient>
-        <radialGradient id={glowId} cx="50%" cy="38%" r="68%">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.92" />
-          <stop offset="0.48" stopColor={data.glow} stopOpacity="0.9" />
-          <stop offset="1" stopColor={data.accent} stopOpacity="0.76" />
+        <radialGradient id={artId} cx="50%" cy="38%" r="75%">
+          <stop offset="0" stopColor={data.glow} />
+          <stop offset="0.48" stopColor={data.accent} stopOpacity="0.82" />
+          <stop offset="1" stopColor="#07111f" />
         </radialGradient>
-        <pattern id={foilId} width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-          <path d="M0 4h36M0 18h36M0 32h36" stroke="#fff" strokeOpacity="0.2" strokeWidth="3" />
-          <circle cx="8" cy="11" r="2.2" fill="#fff" fillOpacity="0.58" />
-          <circle cx="27" cy="25" r="1.6" fill="#fff" fillOpacity="0.42" />
+        <pattern id={foilId} width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+          <path d="M0 3h48M0 25h48" stroke="#fff" strokeOpacity="0.12" strokeWidth="2" />
+          <path d="m8 14 4 7 8 1-6 6 2 8-8-4-7 4 1-8-6-6 8-1Z" fill="#fff" fillOpacity="0.22" />
         </pattern>
-        <clipPath id={artId}>
-          <rect x="28" y="92" width="384" height="354" rx="28" />
+        <clipPath id={clipId}>
+          <rect x="22" y="88" width="396" height="338" rx="24" />
         </clipPath>
-        <filter id={shadowId} x="-20%" width="140%" y="-20%" height="140%">
-          <feDropShadow dx="0" dy="7" floodColor="#020617" floodOpacity="0.42" stdDeviation="5" />
+        <filter id={shadowId} x="-25%" width="150%" y="-25%" height="150%">
+          <feDropShadow dx="0" dy="8" floodColor="#020617" floodOpacity="0.55" stdDeviation="6" />
         </filter>
       </defs>
 
-      <rect width="440" height="620" rx="36" fill="#09090b" />
+      <rect width="440" height="620" rx="36" fill="#020617" />
+      <rect x="7" y="7" width="426" height="606" rx="31" fill={`url(#${frameId})`} />
+      <rect x="11" y="11" width="418" height="598" rx="28" fill={`url(#${foilId})`} />
       <rect
-        x="8"
-        y="8"
-        width="424"
-        height="604"
-        rx="31"
-        fill={`url(#${holoId})`}
+        x="18"
+        y="18"
+        width="404"
+        height="584"
+        rx="24"
+        fill="#0b1220"
         stroke="#fff"
-        strokeOpacity="0.8"
+        strokeOpacity="0.56"
         strokeWidth="2"
       />
-      <rect x="8" y="8" width="424" height="604" rx="31" fill={`url(#${foilId})`} />
-      <rect x="20" y="20" width="400" height="580" rx="25" fill="#111827" stroke="#020617" strokeWidth="3" />
-
-      <g clipPath={`url(#${artId})`} filter={`url(#${shadowId})`}>
-        <rect x="28" y="92" width="384" height="354" fill={`url(#${glowId})`} />
-        <path d="M-20 365C75 260 184 246 280 301c67 38 122 32 198-14v185H-20Z" fill={data.accent} fillOpacity="0.43" />
-        <path
-          d="M38 139h78l28 32h70l34-39h143M56 386h62l27-31h129l31 26h83"
-          fill="none"
-          stroke="#fff"
-          strokeOpacity="0.48"
-          strokeWidth="3"
-        />
-        <g fill="#fff" fillOpacity="0.76">
-          <circle cx="39" cy="139" r="6" />
-          <circle cx="391" cy="132" r="6" />
-          <circle cx="56" cy="386" r="6" />
-          <circle cx="389" cy="381" r="6" />
-        </g>
-        <circle cx="88" cy="177" r="52" fill="#fff" fillOpacity="0.28" />
-        <circle cx="356" cy="193" r="79" fill="#fff" fillOpacity="0.19" />
-        <Mascot accent={data.accent} glow={data.glow} type={data.type} />
-        <rect x="28" y="92" width="384" height="354" fill={`url(#${foilId})`} opacity="0.72" />
-      </g>
-      <rect
-        x="28"
-        y="92"
-        width="384"
-        height="354"
-        rx="28"
-        fill="none"
-        stroke="#f8fafc"
-        strokeOpacity="0.85"
-        strokeWidth="4"
-      />
 
       <text
-        x="34"
-        y="48"
-        fill="#f8fafc"
-        fontFamily="ui-sans-serif, system-ui"
+        x="30"
+        y="44"
+        fill={data.accent}
+        fontFamily="ui-monospace, monospace"
         fontSize="10"
-        fontWeight="800"
-        letterSpacing="1.7"
+        fontWeight="900"
+        letterSpacing="1.4"
       >
-        {data.rarity.toUpperCase()} / {data.number}
+        {data.rarity.toUpperCase()}
       </text>
-      <text x="34" y="78" fill="#fff" fontFamily="ui-sans-serif, system-ui" fontSize="25" fontWeight="900">
-        {data.title.slice(0, 23)}
+      <text x="30" y="73" fill="#fff" fontFamily="ui-sans-serif, system-ui" fontSize="25" fontWeight="900">
+        {data.title.slice(0, 22)}
       </text>
-      <rect x="327" y="34" width="76" height="44" rx="18" fill={data.accent} stroke="#f8fafc" strokeWidth="2" />
       <text
-        x="365"
-        y="51"
-        fill="#0f172a"
-        fontFamily="ui-sans-serif, system-ui"
+        x="407"
+        y="42"
+        fill="#cbd5e1"
+        fontFamily="ui-monospace, monospace"
         fontSize="9"
-        fontWeight="900"
-        textAnchor="middle"
+        fontWeight="800"
+        textAnchor="end"
       >
-        {data.type.toUpperCase()}
+        {data.number}
       </text>
       <text
-        x="365"
-        y="69"
-        fill="#0f172a"
+        x="407"
+        y="70"
+        fill="#fff"
         fontFamily="ui-sans-serif, system-ui"
-        fontSize="15"
+        fontSize="19"
         fontWeight="900"
-        textAnchor="middle"
+        textAnchor="end"
       >
         {hp} PWR
       </text>
 
-      <g transform="translate(42 388)">
+      <g clipPath={`url(#${clipId})`}>
+        <rect x="22" y="88" width="396" height="338" fill={`url(#${artId})`} />
+        <path d="M8 356c73-65 132-75 202-37 77 42 142 23 224-51v176H8Z" fill="#020617" fillOpacity="0.38" />
+        <path
+          d="M-20 142c98 51 169 46 253-13 72-50 139-48 227 8"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.2"
+          strokeWidth="2"
+        />
+        <path
+          d="M-20 171c98 51 169 46 253-13 72-50 139-48 227 8"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.14"
+          strokeWidth="2"
+        />
+        <path
+          d="M-20 200c98 51 169 46 253-13 72-50 139-48 227 8"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.1"
+          strokeWidth="2"
+        />
+        <Creature accent={data.accent} glow={data.glow} type={data.type} serial={data.number} />
+        <rect x="22" y="88" width="396" height="338" fill={`url(#${foilId})`} opacity="0.65" />
+      </g>
+      <rect
+        x="22"
+        y="88"
+        width="396"
+        height="338"
+        rx="24"
+        fill="none"
+        stroke="#f8fafc"
+        strokeOpacity="0.82"
+        strokeWidth="3"
+      />
+
+      <g transform="translate(32 382)" filter={`url(#${shadowId})`}>
         {data.stats.slice(0, 3).map((stat, index) => (
-          <g key={stat.label} transform={`translate(${index * 121} 0)`}>
-            <rect
-              width="109"
-              height="47"
-              rx="14"
-              fill="#0f172a"
-              fillOpacity="0.86"
-              stroke="#fff"
-              strokeOpacity="0.75"
-            />
+          <g key={stat.label} transform={`translate(${index * 126} 0)`}>
+            <rect width="116" height="54" rx="13" fill="#0b1220" stroke={data.accent} strokeOpacity="0.82" />
             <text
-              x="54.5"
-              y="17"
-              fill="#cbd5e1"
+              x="58"
+              y="18"
+              fill="#94a3b8"
               fontFamily="ui-sans-serif, system-ui"
-              fontSize="8.5"
+              fontSize="8"
               fontWeight="800"
               textAnchor="middle"
             >
               {stat.label.toUpperCase()}
             </text>
             <text
-              x="54.5"
-              y="36"
+              x="58"
+              y="40"
               fill="#fff"
               fontFamily="ui-sans-serif, system-ui"
-              fontSize="16"
+              fontSize="17"
               fontWeight="900"
               textAnchor="middle"
             >
-              {stat.value.slice(0, 11)}
+              {stat.value.slice(0, 12)}
             </text>
           </g>
         ))}
       </g>
 
       {data.moves.slice(0, 2).map((move, index) => (
-        <g key={move.name} transform={`translate(34 ${468 + index * 55})`}>
+        <g key={move.name} transform={`translate(30 ${458 + index * 57})`}>
           <rect
-            width="372"
-            height="44"
-            rx="16"
-            fill={index ? "#1f2937" : data.accent}
-            stroke="#f8fafc"
-            strokeOpacity="0.78"
-            strokeWidth="2"
+            width="380"
+            height="47"
+            rx="13"
+            fill={index ? "#172033" : data.accent}
+            stroke="#fff"
+            strokeOpacity="0.68"
+            strokeWidth="1.5"
           />
-          <circle cx="23" cy="22" r="10" fill={index ? data.accent : "#fff"} fillOpacity="0.92" />
+          <circle cx="24" cy="23.5" r="12" fill={index ? data.accent : "#07111f"} />
           <path
-            d="m18 22 4 4 7-9"
+            d="m19 24 4 4 7-9"
             fill="none"
-            stroke="#0f172a"
+            stroke={index ? "#07111f" : "#fff"}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="3"
           />
           <text
-            x="44"
-            y="28"
-            fill={index ? "#fff" : "#0f172a"}
+            x="46"
+            y="29"
+            fill={index ? "#fff" : "#07111f"}
             fontFamily="ui-sans-serif, system-ui"
             fontSize="14"
             fontWeight="900"
           >
-            {move.name.slice(0, 27)}
+            {move.name.slice(0, 28)}
           </text>
           <text
-            x="352"
-            y="28"
-            fill={index ? "#fff" : "#0f172a"}
+            x="358"
+            y="29"
+            fill={index ? "#fff" : "#07111f"}
             fontFamily="ui-sans-serif, system-ui"
-            fontSize="17"
+            fontSize="16"
             fontWeight="900"
             textAnchor="end"
           >
@@ -307,10 +387,10 @@ export function TradeCard({ data, svgRef }: { data: TradeCardData; svgRef?: Ref<
         </g>
       ))}
 
-      <text x="34" y="589" fill="#cbd5e1" fontFamily="ui-monospace, monospace" fontSize="9.5" fontWeight="800">
-        {data.subtitle.slice(0, 48)}
+      <text x="30" y="590" fill="#94a3b8" fontFamily="ui-monospace, monospace" fontSize="9" fontWeight="800">
+        {data.subtitle.slice(0, 52)}
       </text>
-      <circle cx="393" cy="580" r="10" fill={`url(#${holoId})`} stroke="#fff" strokeWidth="2" />
+      <circle cx="402" cy="583" r="10" fill={`url(#${frameId})`} stroke="#fff" strokeWidth="2" />
     </svg>
   );
 }

@@ -377,7 +377,7 @@ export function createReadmeSummary(
   const qualityLabel = qualityFiles === 1 ? "file" : "files";
   const heading =
     options.format === "compact"
-      ? `### ${repo.fullName} · ${dna.fingerprint}`
+      ? `### ${repo.fullName} / ${dna.fingerprint}`
       : `## ${repo.fullName} architecture analysis`;
   const lines = [
     heading,
