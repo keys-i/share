@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { robotsTxt, sitemapXml } from "@keys-i/seer";
+import { JSDOM } from "jsdom";
 import { loadEnv } from "vite";
 import { domains } from "../config/domains.config.ts";
 import { localeMetadata, seerProject } from "../config/seer.config.ts";
@@ -15,16 +16,21 @@ for (const [input, output] of [
   ["_shell.html", "404.html"],
 ]) {
   // Escape serialized route separators before HTML parsing can replace null bytes
-  let html = readFileSync(`dist/client/${input}`, "utf8").replaceAll("\0", "\\u0000");
+  const html = readFileSync(`dist/client/${input}`, "utf8").replaceAll("\0", "\\u0000");
+  const dom = new JSDOM(html);
+  const { document } = dom.window;
   if (output === "404.html") {
     // Keep share and shortcut URLs out of search indexes before JavaScript runs
-    const robots = /<meta name="robots" content="[^"]*"\/?>/g;
-    if (!robots.test(html)) throw new Error("The app shell is missing its robots policy");
-    html = html.replace(robots, '<meta name="robots" content="noindex, nofollow"/>');
-    html = html.replace(/<link rel="canonical"[^>]*>/g, "");
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) throw new Error("The app shell is missing its robots policy");
+    robots.content = "noindex, nofollow";
+    for (const canonical of document.querySelectorAll('link[rel="canonical"]')) canonical.remove();
   }
-  const hashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(
-    ([, source]) => `'sha256-${createHash("sha256").update(source).digest("base64")}'`,
+  const hashes = [...document.scripts].map(
+    (script) =>
+      `'sha256-${createHash("sha256")
+        .update(script.textContent ?? "")
+        .digest("base64")}'`,
   );
   const policy = [
     "default-src 'self'",
@@ -39,11 +45,14 @@ for (const [input, output] of [
     "base-uri 'none'",
     `form-action 'self' ${api.origin}`,
   ].join("; ");
-  html = html.replace(
-    /<meta charset="utf-8"\/?\s*>/i,
-    `$&<meta http-equiv="Content-Security-Policy" content="${policy}">`,
-  );
-  writeFileSync(`dist/client/${output}`, html);
+  const charset = document.querySelector<HTMLMetaElement>("meta[charset]");
+  if (!charset) throw new Error("The page is missing its character encoding");
+  const csp = document.createElement("meta");
+  csp.httpEquiv = "Content-Security-Policy";
+  csp.content = policy;
+  charset.after(csp);
+  writeFileSync(`dist/client/${output}`, dom.serialize());
+  dom.window.close();
 }
 unlinkSync("dist/client/_shell.html");
 writeFileSync("dist/client/CNAME", `${domains.app}\n`);

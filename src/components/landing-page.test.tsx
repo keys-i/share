@@ -110,6 +110,7 @@ describe("landing page", () => {
     render(<LandingPage content={content} />);
     const input = screen.getByRole("textbox", { name: "GitHub repository" });
     fireEvent.change(input, { target: { value: "https://github.com.example.com/owner/repo" } });
+    expect(screen.getByRole("button", { name: "Sign in and create link" })).toBeDisabled();
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a GitHub repository URL or owner/repo");
     expect(input).toHaveAttribute("aria-invalid", "true");

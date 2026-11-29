@@ -76,6 +76,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
       const body = JSON.parse(String(init?.body));
       assert.equal(body.client_secret, "client-secret");
       assert.equal(createHash("sha256").update(body.code_verifier).digest("base64url"), challenge);
+      assert.equal(body.redirect_uri, undefined);
       return Response.json({ access_token: "temporary-user-token" });
     }
     assert.equal(url.origin, "https://api.github.com");
@@ -121,6 +122,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
     assert.equal(url.origin, "https://github.com");
     challenge = url.searchParams.get("code_challenge") ?? "";
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    assert.equal(url.searchParams.get("redirect_uri"), null);
     const cookie = start.headers.get("set-cookie");
     assert.ok(cookie);
     for (const flag of ["HttpOnly", "SameSite=Lax", "Secure"]) assert.ok(cookie.includes(flag));
@@ -131,7 +133,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
     assert.equal(calls, 0);
     const { state, cookie } = await authorize();
     assert.equal((await request(`/api/auth/callback?code=code&state=${state}`)).status, 400);
-    const created = await request(`/api/auth/callback?code=code&state=${state}`, { headers: { Cookie: cookie } });
+    const created = await request(`/api/auth/callback/?code=code&state=${state}`, { headers: { Cookie: cookie } });
     assert.equal(created.status, 302);
     const link = new URL(created.headers.get("location") ?? "");
     assert.equal(link.origin, env.SITE_ORIGIN);

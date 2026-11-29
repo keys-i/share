@@ -54,6 +54,9 @@ export function LandingPage({
   const selfHostingUrl = sourceCodeUrl
     ? `${sourceCodeUrl.replace(/\/$/, "")}/blob/main/docs/SELF_HOSTING.md`
     : "/self-hosting.md";
+  const publicRepositoryPath = repo
+    ? `/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/tree`
+    : "/facebook/react/tree";
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
@@ -305,7 +308,7 @@ export function LandingPage({
                         <ArrowUpRight aria-hidden="true" />
                       </a>
                     )}
-                    <Button type="submit" className="share-button share-submit">
+                    <Button type="submit" className="share-button share-submit" disabled={!repo}>
                       <Github aria-hidden="true" />
                       {text.signInCreate}
                       <ArrowUpRight aria-hidden="true" />
@@ -314,10 +317,7 @@ export function LandingPage({
                       <LockKeyhole aria-hidden="true" />
                       {text.noPat}
                     </p>
-                    <a
-                      className="share-public-link"
-                      href={repo ? `/${repo.owner}/${repo.repo}/tree` : "/facebook/react/tree"}
-                    >
+                    <a className="share-public-link" href={publicRepositoryPath}>
                       {repo ? text.browseThis : text.browsePublic} <ArrowUpRight aria-hidden="true" />
                     </a>
                   </form>

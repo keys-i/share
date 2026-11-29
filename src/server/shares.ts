@@ -111,7 +111,6 @@ async function startAuthorization(request: Request, url: URL, env: ShareEnv) {
   const authorization = new URL("https://github.com/login/oauth/authorize");
   authorization.search = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID,
-    redirect_uri: `${url.origin}/api/auth/callback`,
     state,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
@@ -153,7 +152,6 @@ async function finishAuthorization(request: Request, url: URL, env: ShareEnv) {
       client_secret: env.GITHUB_CLIENT_SECRET,
       code,
       code_verifier: verifier,
-      redirect_uri: `${url.origin}/api/auth/callback`,
     }),
   });
   if (!exchange.ok) fail(502, "GitHub sign-in failed; start again");
@@ -312,7 +310,8 @@ export async function handleShareRequest(request: Request, env: ShareEnv): Promi
     else {
       if (request.method !== "GET") fail(405, "Method not allowed");
       if (url.pathname === "/api/auth/start") response = await startAuthorization(request, url, env);
-      else if (url.pathname === "/api/auth/callback") response = await finishAuthorization(request, url, env);
+      else if (url.pathname === "/api/auth/callback" || url.pathname === "/api/auth/callback/")
+        response = await finishAuthorization(request, url, env);
       else {
         const match = url.pathname.match(/^\/api\/(shares|github)\/([^/]+)\/([^/]+)(\/.*)?$/);
         if (!match) fail(404, "Not found");

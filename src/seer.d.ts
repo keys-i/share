@@ -11,5 +11,4 @@ declare module "virtual:share-locales" {
   };
   export const locales: LocaleMetadata[];
   export const defaultLocale: string;
-  export const loaders: Record<string, () => Promise<LocaleContent>>;
 }

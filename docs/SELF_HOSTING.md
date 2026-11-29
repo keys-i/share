@@ -13,7 +13,7 @@ Choose a hostname, for example `share.example.com`. The site and API share that 
 
 ## 2. Create the GitHub App
 
-Create a GitHub App with **Contents: read-only** and the default Metadata read permission. Use the site origin as its homepage and `https://YOUR_HOST/api/auth/callback` as its callback URL. Leave webhooks disabled and enable expiring user access tokens.
+Create a GitHub App with **Contents: read-only** and the default Metadata read permission. Use the site origin as its homepage and `https://YOUR_HOST/api/auth/callback` as its callback URL. The server uses this configured callback directly rather than overriding it during sign-in. Leave webhooks disabled and enable expiring user access tokens.
 
 Install the App on **selected repositories** only. A repository administrator must sign in to create a link.
 

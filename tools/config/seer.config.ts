@@ -31,25 +31,14 @@ export const localeMetadata = seerProject.locales.map((locale) => {
 
 export function seerPlugin(): Plugin {
   const entry = "virtual:share-locales";
-  const prefix = "virtual:share-locale/";
   return {
     name: "share-seer",
     resolveId(id) {
-      if (id === entry || id.startsWith(prefix)) return `\0${id}`;
+      if (id === entry) return `\0${id}`;
     },
     load(id) {
-      if (id === `\0${entry}`) {
-        const loaders = seerProject.locales.map(
-          (locale) =>
-            `${JSON.stringify(locale)}:()=>import(${JSON.stringify(prefix + locale)}).then(module=>module.default)`,
-        );
-        return `export const locales=${JSON.stringify(localeMetadata)};export const defaultLocale=${JSON.stringify(seerProject.config.defaultLocale)};export const loaders={${loaders.join(",")}};`;
-      }
-      if (id.startsWith(`\0${prefix}`)) {
-        const locale = id.slice(prefix.length + 1);
-        if (!seerProject.locales.includes(locale)) throw new Error(`Unknown locale: ${locale}`);
-        return `export default ${JSON.stringify({ locale, text: seerProject.content[locale].ui })};`;
-      }
+      if (id === `\0${entry}`)
+        return `export const locales=${JSON.stringify(localeMetadata)};export const defaultLocale=${JSON.stringify(seerProject.config.defaultLocale)};`;
     },
   };
 }
