@@ -17,7 +17,7 @@ Create a GitHub App with **Contents: read-only** and the default Metadata read p
 
 Install the App on **selected repositories** only. A repository administrator must sign in to create a link.
 
-share.git never collects or stores a personal access token. It revokes the temporary user token before creating a link and uses short-lived installation tokens only in Worker memory. Store the App client secret and private key as Worker secrets; D1 stores share metadata, hashed codes, expiry, and temporary authorization state, never repository contents or access tokens.
+share.git never collects or stores a personal access token. It revokes the temporary user token before creating a link and uses short-lived installation tokens only in Worker memory. Store the App client secret and private key as Worker secrets; D1 stores share metadata, hashed codes, expiry, and a ten-minute PKCE verifier for pending authorisation, never repository contents or access tokens.
 
 ## 3. Create D1 and set Worker secrets
 

@@ -35,7 +35,7 @@ test("API reference serves Scalar and the checked contract", async () => {
 
 test("App shares authorize admins without storing credentials and isolate repository access", async () => {
   const db = new DatabaseSync(":memory:");
-  for (const file of ["0001_shares.sql"]) {
+  for (const file of ["0001_shares.sql", "0002_authorization_verifier.sql"]) {
     db.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
   }
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -123,17 +123,15 @@ test("App shares authorize admins without storing credentials and isolate reposi
     challenge = url.searchParams.get("code_challenge") ?? "";
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");
     assert.equal(url.searchParams.get("redirect_uri"), null);
-    const cookie = start.headers.get("set-cookie");
-    assert.ok(cookie);
-    for (const flag of ["HttpOnly", "SameSite=Lax", "Secure"]) assert.ok(cookie.includes(flag));
-    return { state: url.searchParams.get("state") ?? "", cookie: cookie.split(";")[0] };
+    assert.equal(start.headers.get("set-cookie"), null);
+    return { state: url.searchParams.get("state") ?? "" };
   };
   try {
     assert.equal((await request("/api/shares", { method: "POST", body: '{"token":"PAT"}' })).status, 410);
     assert.equal(calls, 0);
-    const { state, cookie } = await authorize();
-    assert.equal((await request(`/api/auth/callback?code=code&state=${state}`)).status, 400);
-    const created = await request(`/api/auth/callback/?code=code&state=${state}`, { headers: { Cookie: cookie } });
+    const { state } = await authorize();
+    assert.equal((await request("/api/auth/callback?code=code&state=invalid")).status, 400);
+    const created = await request(`/api/auth/callback/?code=code&state=${state}`);
     assert.equal(created.status, 302);
     const link = new URL(created.headers.get("location") ?? "");
     assert.equal(link.origin, env.SITE_ORIGIN);
@@ -148,10 +146,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
     assert.notEqual(stored.id, path.split("/").pop());
     assert.match(String(stored.id), /^[a-f0-9]{64}$/);
     assert.equal(revoked, 1);
-    assert.equal(
-      (await request(`/api/auth/callback?code=code&state=${state}`, { headers: { Cookie: cookie } })).status,
-      400,
-    );
+    assert.equal((await request(`/api/auth/callback?code=code&state=${state}`)).status, 400);
     assert.deepEqual(await (await request(`/api/shares${path}`)).json(), { owner: "keys", repo: "demo" });
     assert.deepEqual(await (await request(`/api/shares${path.toUpperCase()}`)).json(), { owner: "keys", repo: "demo" });
     const proxy = `/api/github${path}`;
@@ -214,11 +209,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
     assert.equal((await request(`${proxy}/repos/keys/demo`)).status, 404);
     admin = false;
     const denied = await authorize();
-    assert.equal(
-      (await request(`/api/auth/callback?code=code&state=${denied.state}`, { headers: { Cookie: denied.cookie } }))
-        .status,
-      403,
-    );
+    assert.equal((await request(`/api/auth/callback?code=code&state=${denied.state}`)).status, 403);
     assert.equal(revoked, 2);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM shares").get()?.count, 1);
     env.SHARE_LIMITER.limit = async () => ({ success: false });

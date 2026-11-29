@@ -105,8 +105,8 @@ async function startAuthorization(request: Request, url: URL, env: ShareEnv) {
   if (!ownerPattern.test(owner) || !repoPattern.test(repo)) fail(400, "Enter a valid repository");
   const state = random(32),
     verifier = random(32);
-  await env.DB.prepare("INSERT INTO authorizations (state, owner, repo, expires_at) VALUES (?, ?, ?, ?)")
-    .bind(state, owner, repo, Date.now() + 600_000)
+  await env.DB.prepare("INSERT INTO authorizations (state, owner, repo, verifier, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(state, owner, repo, verifier, Date.now() + 600_000)
     .run();
   const authorization = new URL("https://github.com/login/oauth/authorize");
   authorization.search = new URLSearchParams({
@@ -117,31 +117,20 @@ async function startAuthorization(request: Request, url: URL, env: ShareEnv) {
   }).toString();
   return new Response(null, {
     status: 302,
-    headers: {
-      ...headers,
-      Location: authorization.href,
-      "Set-Cookie": `__Host-share-auth=${state}.${verifier}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`,
-    },
+    headers: { ...headers, Location: authorization.href },
   });
 }
 
-async function finishAuthorization(request: Request, url: URL, env: ShareEnv) {
+async function finishAuthorization(url: URL, env: ShareEnv) {
   const state = url.searchParams.get("state") ?? "";
   const code = url.searchParams.get("code");
-  const cookie = request.headers
-    .get("cookie")
-    ?.split("; ")
-    .find((part) => part.startsWith("__Host-share-auth="))
-    ?.slice("__Host-share-auth=".length);
-  const [cookieState, verifier] = cookie?.split(".") ?? [];
-  if (!code || !/^[\w-]{43}$/.test(state) || state !== cookieState || !/^[\w-]{43}$/.test(verifier ?? ""))
-    fail(400, "Sign-in expired or could not be verified; start again");
+  if (!code || !/^[\w-]{43}$/.test(state)) fail(400, "Sign-in expired or could not be verified; start again");
   const pending = await env.DB.prepare(
-    "DELETE FROM authorizations WHERE state = ? AND expires_at > ? RETURNING owner, repo",
+    "DELETE FROM authorizations WHERE state = ? AND expires_at > ? RETURNING owner, repo, verifier",
   )
     .bind(state, Date.now())
-    .first<{ owner: string; repo: string }>();
-  if (!pending) fail(400, "Sign-in expired or was already used; start again");
+    .first<{ owner: string; repo: string; verifier: string }>();
+  if (!pending || !/^[\w-]{43}$/.test(pending.verifier)) fail(400, "Sign-in expired or was already used; start again");
   const exchange = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -151,7 +140,7 @@ async function finishAuthorization(request: Request, url: URL, env: ShareEnv) {
       client_id: env.GITHUB_CLIENT_ID,
       client_secret: env.GITHUB_CLIENT_SECRET,
       code,
-      code_verifier: verifier,
+      code_verifier: pending.verifier,
     }),
   });
   if (!exchange.ok) fail(502, "GitHub sign-in failed; start again");
@@ -204,11 +193,7 @@ async function finishAuthorization(request: Request, url: URL, env: ShareEnv) {
   target.hash = new URLSearchParams({ share: `/${owner}/${id}` }).toString();
   return new Response(null, {
     status: 302,
-    headers: {
-      ...headers,
-      Location: target.href,
-      "Set-Cookie": "__Host-share-auth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0",
-    },
+    headers: { ...headers, Location: target.href },
   });
 }
 
@@ -311,7 +296,7 @@ export async function handleShareRequest(request: Request, env: ShareEnv): Promi
       if (request.method !== "GET") fail(405, "Method not allowed");
       if (url.pathname === "/api/auth/start") response = await startAuthorization(request, url, env);
       else if (url.pathname === "/api/auth/callback" || url.pathname === "/api/auth/callback/")
-        response = await finishAuthorization(request, url, env);
+        response = await finishAuthorization(url, env);
       else {
         const match = url.pathname.match(/^\/api\/(shares|github)\/([^/]+)\/([^/]+)(\/.*)?$/);
         if (!match) fail(404, "Not found");
