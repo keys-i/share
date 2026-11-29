@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Eye,
   Files,
   GitBranch,
   GitFork,
@@ -16,7 +15,6 @@ import {
   Lock,
   Newspaper,
   Scale,
-  Star,
 } from "lucide-react";
 import * as React from "react";
 import {
@@ -304,20 +302,6 @@ export function RepoHeader({
               </Button>
             )}
 
-            {/* Stars */}
-            {repo.stars !== undefined && (
-              <a
-                href={`https://github.com/${repo.fullName}/stargazers`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Star className="size-4" />
-                <span className="font-medium">{formatCount(repo.stars)}</span>
-                <span className="hidden sm:inline">stars</span>
-              </a>
-            )}
-
             {/* Forks */}
             {repo.forks !== undefined && (
               <a
@@ -329,20 +313,6 @@ export function RepoHeader({
                 <GitFork className="size-4" />
                 <span className="font-medium">{formatCount(repo.forks)}</span>
                 <span className="hidden sm:inline">forks</span>
-              </a>
-            )}
-
-            {/* Watchers */}
-            {repo.watchers !== undefined && (
-              <a
-                href={`https://github.com/${repo.fullName}/watchers`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Eye className="size-4" />
-                <span className="font-medium">{formatCount(repo.watchers)}</span>
-                <span className="hidden sm:inline">watching</span>
               </a>
             )}
 

@@ -70,5 +70,5 @@ writeFileSync(
   "dist/client/sitemap.xml",
   sitemap.replace("</urlset>", `  <url>\n    <loc>https://${domains.api}/api/</loc>\n  </url>\n</urlset>`),
 );
-copyFileSync("docs/SELF_HOSTING.md", "dist/client/self-hosting.md");
+copyFileSync(".github/docs/SELF_HOSTING.md", "dist/client/self-hosting.md");
 copyFileSync("LICENSE", "dist/client/LICENSE");

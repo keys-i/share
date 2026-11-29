@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { Card3D } from "@/components/card-3d";
 import { TradeCard, type TradeCardData } from "@/components/trade-card";
 import { Button } from "@/components/ui/button";
-import { type CardGenome, type CardKind, forgeCard } from "@/lib/card";
+import type { CardGenome, CardKind } from "@/lib/card";
 import type { ArchitectureLayer, CompositionAnalysis, RepositoryDna, TreeStats } from "@/lib/repo-insights";
 import type { SecurityAnalysis } from "@/lib/security";
 import type { RepoInfo } from "@/lib/types/github";
@@ -11,38 +11,13 @@ import type { RepoInfo } from "@/lib/types/github";
 const creatures: ReadonlyArray<{
   id: CardKind;
   label: string;
-  detail: string;
   meter: string;
   serial: string;
 }> = [
-  {
-    id: "architect",
-    label: "The Architect",
-    detail: "Builds worlds from layers, roots and repository shape",
-    meter: "bg-sky-500",
-    serial: "ARC",
-  },
-  {
-    id: "guardian",
-    label: "The Guardian",
-    detail: "Tracks trust boundaries, controls and exposed paths",
-    meter: "bg-emerald-500",
-    serial: "SEC",
-  },
-  {
-    id: "alchemist",
-    label: "Stack Alchemist",
-    detail: "Fuses language diversity with structural balance",
-    meter: "bg-amber-500",
-    serial: "MIX",
-  },
-  {
-    id: "sprinter",
-    label: "The Sprinter",
-    detail: "Turns commit rhythm into momentum",
-    meter: "bg-rose-500",
-    serial: "RUN",
-  },
+  { id: "architect", label: "The Architect", meter: "bg-sky-500", serial: "ARC" },
+  { id: "guardian", label: "The Guardian", meter: "bg-emerald-500", serial: "SEC" },
+  { id: "alchemist", label: "Stack Alchemist", meter: "bg-amber-500", serial: "MIX" },
+  { id: "sprinter", label: "The Sprinter", meter: "bg-rose-500", serial: "RUN" },
 ];
 
 function buildCard({
@@ -165,6 +140,7 @@ export function RepoDeck({
   streak,
   dna,
   security,
+  genome,
 }: {
   repo: RepoInfo;
   architecture: ArchitectureLayer[];
@@ -173,22 +149,10 @@ export function RepoDeck({
   streak: { activeDays: number; current: number; longest: number };
   dna: RepositoryDna;
   security: SecurityAnalysis;
+  genome: CardGenome;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
-  const genome = useMemo(
-    () =>
-      forgeCard({
-        repository: repo.fullName,
-        architectureLayers: architecture.length,
-        treeStats,
-        composition,
-        streak,
-        dna,
-        security,
-      }),
-    [repo.fullName, architecture.length, treeStats, composition, streak, dna, security],
-  );
   const creature = creatures.find(({ id }) => id === genome.kind) ?? creatures[0];
   const data = useMemo(
     () => buildCard({ genome, repo, architecture, treeStats, composition, streak, dna, security }),
@@ -222,9 +186,7 @@ export function RepoDeck({
     <section className="overflow-hidden rounded-[2rem] border-2 bg-rose-50 shadow-[7px_7px_0_0_currentColor] dark:bg-rose-950/20">
       <div className="relative border-b-2 bg-[linear-gradient(120deg,var(--color-rose-200),var(--color-amber-100),var(--color-violet-200))] p-5 text-slate-950 dark:bg-[linear-gradient(120deg,#4c1d2d,#4a3718,#39265d)] dark:text-white md:p-7">
         <Sparkles className="absolute right-8 top-7 size-9 rotate-12 text-violet-600 dark:text-violet-300" />
-        <p className="text-xs font-black uppercase tracking-[0.18em]">Autoforged collectible</p>
-        <h2 className="mt-2 text-3xl font-black tracking-tight">Meet your code creature</h2>
-        <p className="mt-2 text-sm font-black opacity-75">Your repository signals chose this evolution.</p>
+        <h2 className="pr-14 text-3xl font-black tracking-tight">Your repo hatched a creature</h2>
       </div>
       <div className="grid gap-7 p-4 md:p-7 xl:grid-cols-[20rem_minmax(22rem,32rem)_1fr]">
         <aside
@@ -238,7 +200,6 @@ export function RepoDeck({
             </span>
           </div>
           <h3 className="mt-3 text-2xl font-black">{creature.label}</h3>
-          <p className="mt-1 text-xs font-bold leading-5 opacity-70">{creature.detail}</p>
           <div className="mt-5 space-y-3">
             {creatures.map((candidate) => (
               <div
@@ -269,11 +230,7 @@ export function RepoDeck({
           </Card3D>
         </div>
         <div className="self-center rounded-[1.75rem] border-2 bg-background p-5 shadow-[5px_5px_0_0_currentColor]">
-          <p className="text-xs font-black text-muted-foreground">Yours to keep</p>
-          <h3 className="mt-2 text-2xl font-black">Take it with you</h3>
-          <p className="mt-2 text-xs font-semibold leading-5 text-muted-foreground">
-            Forged from architecture, security, stack balance and commit rhythm.
-          </p>
+          <h3 className="text-2xl font-black">Save your creature</h3>
           <div className="mt-5 grid gap-3">
             <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]" onClick={download}>
               <Download /> Download SVG

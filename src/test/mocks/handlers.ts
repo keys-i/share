@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { createReport, type ReportInput } from "@/lib/report";
 
 // Mock data for GitHub API responses
 export const mockRepoInfo = {
@@ -157,6 +158,10 @@ export const handlers = [
       ...mockUser,
       login: params.username,
     });
+  }),
+  http.post("https://share.keysi.dev/api/analyse", async ({ request }) => {
+    const input = (await request.json()) as ReportInput;
+    return HttpResponse.json(createReport(input));
   }),
 ];
 

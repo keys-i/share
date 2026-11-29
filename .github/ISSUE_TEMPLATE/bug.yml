@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem in share.git
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include secrets, private source code or live share links. Report security issues privately through GitHub Security Advisories.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the expected result and the observed result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Give the smallest sequence that reproduces the problem with non-sensitive data.
+      placeholder: |
+        1. Open …
+        2. Select …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Public repository URL
+      description: Optional. Do not paste a private repository or share URL.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Repository browser
+        - Architecture and insights
+        - Security analysis
+        - README and cards
+        - Private sharing
+        - Accessibility
+        - Deployment
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, operating system and deployed or local version.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed credentials, private code and live share links.
+          required: true

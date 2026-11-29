@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose a concrete improvement for repository understanding or sharing
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What useful task cannot be completed today, and who encounters it?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the observable result rather than an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or examples
+      description: Add public examples, sketches or comparable tools. Do not include private repository content.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Repository browser
+        - Architecture and insights
+        - Security analysis
+        - README and cards
+        - Private sharing
+        - API and integrations
+        - Other
+    validations:
+      required: true

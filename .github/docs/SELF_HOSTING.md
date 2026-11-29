@@ -59,4 +59,4 @@ A private share link gives read-only browser access to the entire repository, in
 
 GitHub Pages initially serves direct shortcut and share URLs through `404.html`, so they return HTTP 404 while the app loads. A host with rewrites may serve that file with HTTP 200; keep the routes `noindex, nofollow`.
 
-Repository browsing and this guide remain in English. See `README.md` for development setup and `docs/TESTING.md` for local checks.
+Repository browsing and this guide remain in English. See [`README.md`](../../README.md) for development setup and [`TESTING.md`](TESTING.md) for local checks.

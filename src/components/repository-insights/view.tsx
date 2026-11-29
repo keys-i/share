@@ -1,15 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { Compass, Images, Map as MapIcon, ShieldCheck } from "lucide-react";
 import * as React from "react";
-import { buildSystemMap } from "@/lib/arch";
-import { buildRepositoryBrief } from "@/lib/brief";
-import {
-  analyseComposition,
-  buildArchitecture,
-  buildRepositoryDna,
-  calculateActivityStreak,
-  summariseTree,
-} from "@/lib/repo-insights";
-import { analyseSecurity } from "@/lib/security";
+import { Button } from "@/components/ui/button";
+import type { SystemMap } from "@/lib/arch";
+import { getReport } from "@/lib/report-api";
 import { ArchitecturePanel } from "./architecture";
 import { Briefing } from "./brief";
 import { RepoDeck } from "./deck";
@@ -22,7 +16,7 @@ const workspaces = [
   {
     id: "architecture",
     label: "System map",
-    detail: "Architecture diagram",
+    detail: "Multi-view diagram",
     icon: MapIcon,
     colour: "text-blue-600 dark:text-blue-400",
   },
@@ -55,6 +49,8 @@ const workspaces = [
   colour: string;
 }>;
 
+const emptyMap: SystemMap = { zones: [], entryPoints: [], boundaries: [] };
+
 export function RepositoryInsights({
   repo,
   tree,
@@ -69,15 +65,35 @@ export function RepositoryInsights({
 }: RepositoryInsightsProps) {
   const titleId = React.useId();
   const tabsId = React.useId();
-  const architecture = React.useMemo(() => buildArchitecture(tree), [tree]);
-  const systemMap = React.useMemo(() => buildSystemMap(tree), [tree]);
-  const treeStats = React.useMemo(() => summariseTree(tree), [tree]);
-  const streak = React.useMemo(() => calculateActivityStreak(recentCommits), [recentCommits]);
-  const composition = React.useMemo(() => analyseComposition(languages), [languages]);
-  const dna = React.useMemo(() => buildRepositoryDna(architecture, treeStats), [architecture, treeStats]);
-  const security = React.useMemo(() => analyseSecurity(tree, securityFiles), [tree, securityFiles]);
-  const brief = React.useMemo(() => buildRepositoryBrief(tree), [tree]);
   const [workspace, setWorkspace] = React.useState<Workspace>("architecture");
+  const reportKey = React.useMemo(
+    () => [
+      repo.fullName,
+      tree.map(({ sha, children }) => `${sha}:${children?.length ?? 0}`).join("|"),
+      Object.entries(languages)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([name, bytes]) => `${name}:${bytes}`)
+        .join("|"),
+      recentCommits.map(({ sha }) => sha).join("|"),
+      securityFiles.map(({ path, content }) => `${path}:${content.length}`).join("|"),
+    ],
+    [repo.fullName, tree, languages, recentCommits, securityFiles],
+  );
+  const reportQuery = useQuery({
+    queryKey: ["repository-report", ...reportKey],
+    queryFn: () =>
+      getReport({
+        repository: repo.fullName,
+        tree,
+        languages,
+        commits: recentCommits,
+        securityFiles,
+      }),
+    enabled: !isLoading,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const report = reportQuery.data;
+  const reportLoading = isLoading || reportQuery.isPending;
 
   return (
     <main className="mx-auto w-full max-w-[1280px] space-y-4 p-3 md:p-6" aria-labelledby={titleId}>
@@ -113,33 +129,55 @@ export function RepositoryInsights({
       </nav>
 
       <div id={`${tabsId}-${workspace}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${workspace}-tab`}>
-        {workspace === "brief" && <Briefing brief={brief} treeTruncated={treeTruncated} onOpenPath={onOpenPath} />}
-        {workspace === "architecture" && (
-          <ArchitecturePanel
-            map={systemMap}
-            treeTruncated={treeTruncated}
-            isLoading={isLoading}
-            onOpenPath={onOpenPath}
-          />
-        )}
-        {workspace === "security" && (
-          <SecurityLab
-            analysis={security}
-            isLoading={isSecurityLoading}
-            error={securityError}
-            onOpenPath={onOpenPath}
-          />
-        )}
-        {workspace === "deck" && (
-          <RepoDeck
-            repo={repo}
-            architecture={architecture}
-            treeStats={treeStats}
-            composition={composition}
-            streak={streak}
-            dna={dna}
-            security={security}
-          />
+        {reportQuery.isError ? (
+          <div className="grid min-h-72 place-items-center rounded-2xl border bg-background p-6 text-center">
+            <div>
+              <h2 className="text-lg font-semibold">Analysis could not be generated</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{reportQuery.error.message}</p>
+              <Button className="mt-4" onClick={() => void reportQuery.refetch()}>
+                Try again
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {workspace === "architecture" && (
+              <ArchitecturePanel
+                map={report?.systemMap ?? emptyMap}
+                treeTruncated={treeTruncated}
+                isLoading={reportLoading}
+                onOpenPath={onOpenPath}
+              />
+            )}
+            {workspace !== "architecture" && reportLoading && (
+              <div className="grid min-h-72 place-items-center rounded-2xl border bg-background text-sm font-semibold">
+                Analysing repository…
+              </div>
+            )}
+            {workspace === "brief" && report && (
+              <Briefing brief={report.brief} treeTruncated={treeTruncated} onOpenPath={onOpenPath} />
+            )}
+            {workspace === "security" && report && (
+              <SecurityLab
+                analysis={report.security}
+                isLoading={isSecurityLoading}
+                error={securityError}
+                onOpenPath={onOpenPath}
+              />
+            )}
+            {workspace === "deck" && report && (
+              <RepoDeck
+                repo={repo}
+                architecture={report.architecture}
+                treeStats={report.treeStats}
+                composition={report.composition}
+                streak={report.streak}
+                dna={report.dna}
+                security={report.security}
+                genome={report.genome}
+              />
+            )}
+          </>
         )}
       </div>
     </main>

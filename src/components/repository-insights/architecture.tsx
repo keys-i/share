@@ -1,44 +1,16 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  Boxes,
-  Check,
-  CloudCog,
-  Database,
-  ExternalLink,
-  FileCode2,
-  Folder,
-  GitBranch,
-  MousePointerClick,
-  Route,
-  ShieldCheck,
-} from "lucide-react";
+import { Check, ExternalLink, GitBranch } from "lucide-react";
 import { useId, useState } from "react";
 import type { SystemMap, SystemZoneId } from "@/lib/arch";
 import { formatBytes } from "@/lib/repo-insights";
 import type { TreeNode } from "@/lib/types/github";
+import { ArchitectureDiagram, diagramModes } from "./diagram";
 
-const zoneStyle: Record<SystemZoneId, { colour: string; icon: typeof Route }> = {
-  entry: {
-    colour: "border-sky-500 bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
-    icon: MousePointerClick,
-  },
-  core: {
-    colour: "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-950 dark:bg-fuchsia-950/60 dark:text-fuchsia-100",
-    icon: Boxes,
-  },
-  data: {
-    colour: "border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
-    icon: Database,
-  },
-  quality: {
-    colour: "border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
-    icon: ShieldCheck,
-  },
-  delivery: {
-    colour: "border-rose-500 bg-rose-100 text-rose-950 dark:bg-rose-950/60 dark:text-rose-100",
-    icon: CloudCog,
-  },
+const zoneStyle: Record<SystemZoneId, string> = {
+  entry: "border-sky-500 bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+  core: "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-950 dark:bg-fuchsia-950/60 dark:text-fuchsia-100",
+  data: "border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
+  quality: "border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
+  delivery: "border-rose-500 bg-rose-100 text-rose-950 dark:bg-rose-950/60 dark:text-rose-100",
 };
 
 export function ArchitecturePanel({
@@ -53,86 +25,55 @@ export function ArchitecturePanel({
   onOpenPath: (path: string, type: TreeNode["type"]) => void;
 }) {
   const titleId = useId();
+  const [mode, setMode] = useState<(typeof diagramModes)[number]["id"]>("system");
+  const [selectedPath, setSelectedPath] = useState<string>();
   const firstItem = map.zones[0]?.items[0];
-  const [selectedPath, setSelectedPath] = useState(firstItem?.path);
-  const selectedZone = map.zones.find(({ items }) => items.some(({ path }) => path === selectedPath)) ?? map.zones[0];
-  const selectedItem = selectedZone?.items.find(({ path }) => path === selectedPath) ?? selectedZone?.items[0];
+  const activePath =
+    selectedPath && map.zones.some(({ items }) => items.some(({ path }) => path === selectedPath))
+      ? selectedPath
+      : firstItem?.path;
+  const selectedZone = map.zones.find(({ items }) => items.some(({ path }) => path === activePath)) ?? map.zones[0];
+  const selectedItem = selectedZone?.items.find(({ path }) => path === activePath) ?? selectedZone?.items[0];
 
   return (
     <section className="overflow-hidden rounded-lg border bg-background" aria-labelledby={titleId}>
-      <header className="flex items-center gap-3 border-b p-4">
-        <span className="grid size-9 place-items-center rounded-md border bg-muted/40">
-          <GitBranch className="size-5" />
-        </span>
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-md border bg-muted/40">
+            <GitBranch className="size-5" />
+          </span>
           <h2 id={titleId} className="text-xl font-semibold">
-            Architecture diagram
+            Software architecture
           </h2>
-          <p className="text-sm text-muted-foreground">Select a real path to inspect its role and change checks.</p>
         </div>
+        <fieldset className="flex gap-1 overflow-x-auto">
+          <legend className="sr-only">Architecture view</legend>
+          {diagramModes.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => setMode(id)}
+              className="min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold aria-pressed:border-slate-950 aria-pressed:bg-slate-950 aria-pressed:text-white dark:aria-pressed:border-white dark:aria-pressed:bg-white dark:aria-pressed:text-slate-950"
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
       </header>
 
       <div className="p-4 md:p-6">
         {isLoading ? (
           <div className="grid min-h-80 place-items-center rounded-[1.5rem] border-2 border-dashed bg-sky-50 font-black text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
-            Drawing the system…
+            Mapping modules…
           </div>
         ) : map.zones.length ? (
           <div className="space-y-5">
-            <figure className="overflow-x-auto rounded-[1.75rem] border-2 bg-slate-950 p-4 text-white md:p-5">
-              <ol className="flex min-w-max items-stretch gap-2">
-                {map.zones.map((zone, zoneIndex) => {
-                  const style = zoneStyle[zone.id];
-                  const Icon = style.icon;
-                  return (
-                    <li key={zone.id} className="flex items-center gap-2">
-                      <div className={`w-52 rounded-2xl border-2 p-3 shadow-[4px_4px_0_0_#020617] ${style.colour}`}>
-                        <div className="flex items-center gap-2 border-b-2 border-current/20 pb-2">
-                          <span className="grid size-9 place-items-center rounded-xl border-2 bg-white/70 text-slate-950">
-                            <Icon className="size-5" />
-                          </span>
-                          <strong className="text-sm font-black">{zone.label}</strong>
-                        </div>
-                        <div className="mt-3 space-y-2">
-                          {zone.items.map((item) => (
-                            <button
-                              key={item.path}
-                              type="button"
-                              onClick={() => setSelectedPath(item.path)}
-                              aria-pressed={selectedItem?.path === item.path}
-                              className="group flex min-h-12 w-full items-center gap-2 rounded-xl border-2 border-current/30 bg-white/70 p-2 text-left text-slate-950 transition hover:-translate-y-0.5 hover:shadow-[2px_3px_0_0_currentColor] aria-pressed:border-slate-950 aria-pressed:bg-white aria-pressed:shadow-[3px_3px_0_0_currentColor] dark:bg-slate-950/35 dark:text-white dark:aria-pressed:border-white dark:aria-pressed:bg-slate-950"
-                            >
-                              {item.type === "tree" ? (
-                                <Folder className="size-4 shrink-0" />
-                              ) : (
-                                <FileCode2 className="size-4 shrink-0" />
-                              )}
-                              <span className="min-w-0">
-                                <span className="block truncate font-mono text-[11px] font-black">{item.path}</span>
-                                <span className="block text-[10px] opacity-60">{item.files} files</span>
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      {zoneIndex < map.zones.length - 1 && (
-                        <span className="grid w-8 shrink-0 place-items-center text-slate-400" aria-hidden="true">
-                          <ArrowRight className="hidden size-7 md:block" />
-                          <ArrowDown className="size-7 md:hidden" />
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-              <figcaption className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-                <Route className="size-4" /> Change-review flow · every node opens a repository path
-              </figcaption>
-            </figure>
+            <ArchitectureDiagram map={map} mode={mode} selectedPath={activePath} onSelect={setSelectedPath} />
 
             {selectedZone && selectedItem && (
               <div
-                className={`grid gap-4 rounded-[1.75rem] border-2 p-4 md:grid-cols-[1fr_1.2fr] md:p-5 ${zoneStyle[selectedZone.id].colour}`}
+                className={`grid gap-4 rounded-[1.75rem] border-2 p-4 md:grid-cols-[1fr_1.2fr] md:p-5 ${zoneStyle[selectedZone.id]}`}
               >
                 <div>
                   <p className="text-xs font-black">{selectedZone.label}</p>
@@ -202,7 +143,7 @@ export function ArchitecturePanel({
 
             {treeTruncated && (
               <p className="rounded-xl border-2 border-amber-400 bg-amber-100 p-3 text-xs font-bold text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
-                Partial GitHub tree — the diagram covers available paths only.
+                Partial GitHub tree. The diagram uses the available paths.
               </p>
             )}
           </div>

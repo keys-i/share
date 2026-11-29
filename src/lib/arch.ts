@@ -1,5 +1,5 @@
-import { summariseTree, type TreeStats } from "@/lib/repo-insights";
-import type { TreeNode } from "@/lib/types/github";
+import { summariseTree, type TreeStats } from "./repo-insights.ts";
+import type { TreeNode } from "./types/github.ts";
 
 export type SystemZoneId = "entry" | "core" | "data" | "quality" | "delivery";
 

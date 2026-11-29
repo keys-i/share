@@ -25,7 +25,10 @@ test("Pages prerenders ten localized homepages and keeps deep links in a noindex
   assert.ok(!existsSync("dist/client/_shell.html"));
   assert.equal(readFileSync("dist/client/CNAME", "utf8").trim(), domains.app);
   assert.equal(readFileSync("dist/client/LICENSE", "utf8"), readFileSync("LICENSE", "utf8"));
-  assert.equal(readFileSync("dist/client/self-hosting.md", "utf8"), readFileSync("docs/SELF_HOSTING.md", "utf8"));
+  assert.equal(
+    readFileSync("dist/client/self-hosting.md", "utf8"),
+    readFileSync(".github/docs/SELF_HOSTING.md", "utf8"),
+  );
   const robots = readFileSync("dist/client/robots.txt", "utf8");
   assert.match(robots, /Disallow: \/\n/);
   const sitemap = readFileSync("dist/client/sitemap.xml", "utf8");

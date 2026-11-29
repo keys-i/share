@@ -45,7 +45,7 @@ describe("landing page", () => {
     );
     expect(screen.getByRole("link", { name: "Self-hosting guide (English)" })).toHaveAttribute(
       "href",
-      "https://github.com/example/share/blob/main/docs/SELF_HOSTING.md",
+      "https://github.com/example/share/blob/main/.github/docs/SELF_HOSTING.md",
     );
     expect(screen.queryByText(/Built on Jason Xie/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Language" }));

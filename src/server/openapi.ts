@@ -10,8 +10,30 @@ export const openapi = {
     { name: "Authorisation", description: "Short-lived GitHub App authorisation" },
     { name: "Shares", description: "Resolve an expiring repository share" },
     { name: "GitHub", description: "Read-only GitHub API proxy scoped to one shared repository" },
+    { name: "Analysis", description: "Bounded architecture, security and collectible analysis" },
   ],
   paths: {
+    "/api/analyse": {
+      post: {
+        tags: ["Analysis"],
+        summary: "Analyse repository evidence",
+        description:
+          "Generates architecture, security, activity and collectible-card signals from a bounded repository tree and selected text files",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { $ref: "#/components/schemas/AnalysisInput" } } },
+        },
+        responses: {
+          200: {
+            description: "Generated repository report",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/AnalysisReport" } } },
+          },
+          400: { $ref: "#/components/responses/Error" },
+          413: { $ref: "#/components/responses/Error" },
+          429: { $ref: "#/components/responses/Error" },
+        },
+      },
+    },
     "/api/auth/start": {
       get: {
         tags: ["Authorisation"],
@@ -174,6 +196,67 @@ export const openapi = {
       },
     },
     schemas: {
+      AnalysisInput: {
+        type: "object",
+        additionalProperties: false,
+        required: ["repository", "tree", "languages", "commits", "securityFiles"],
+        properties: {
+          repository: { type: "string", pattern: "^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" },
+          tree: { type: "array", maxItems: 5000, items: { $ref: "#/components/schemas/TreeNode" } },
+          languages: {
+            type: "object",
+            maxProperties: 100,
+            additionalProperties: { type: "number", minimum: 0 },
+          },
+          commits: { type: "array", maxItems: 100, items: { $ref: "#/components/schemas/Commit" } },
+          securityFiles: { type: "array", maxItems: 16, items: { $ref: "#/components/schemas/SecurityFile" } },
+        },
+      },
+      TreeNode: {
+        type: "object",
+        required: ["path", "name", "type", "sha"],
+        properties: {
+          path: { type: "string", maxLength: 500 },
+          name: { type: "string", maxLength: 200 },
+          type: { type: "string", enum: ["blob", "tree"] },
+          sha: { type: "string", maxLength: 100 },
+          size: { type: "integer", minimum: 0 },
+          children: { type: "array", items: { $ref: "#/components/schemas/TreeNode" } },
+        },
+      },
+      Commit: {
+        type: "object",
+        required: ["sha", "message", "author", "date"],
+        properties: {
+          sha: { type: "string" },
+          message: { type: "string" },
+          author: { type: "string" },
+          date: { type: "string", format: "date-time" },
+        },
+      },
+      SecurityFile: {
+        type: "object",
+        additionalProperties: false,
+        required: ["path", "content"],
+        properties: {
+          path: { type: "string", maxLength: 500 },
+          content: { type: "string", maxLength: 200000 },
+        },
+      },
+      AnalysisReport: {
+        type: "object",
+        required: [
+          "architecture",
+          "systemMap",
+          "treeStats",
+          "streak",
+          "composition",
+          "dna",
+          "security",
+          "brief",
+          "genome",
+        ],
+      },
       Repository: {
         type: "object",
         additionalProperties: false,

@@ -26,6 +26,7 @@ test("API reference serves Scalar and the checked contract", async () => {
   assert.equal(contract.openapi, "3.1.0");
   assert.equal(contract.servers[0].url, "https://share.keysi.dev");
   assert.ok(contract.paths["/api/shares/{owner}/{shareId}"]);
+  assert.ok(contract.paths["/api/analyse"]);
 
   const rejected = apiDocsResponse(new Request("https://share.keysi.dev/api/", { method: "POST" }));
   assert.ok(rejected);
@@ -128,6 +129,30 @@ test("App shares authorize admins without storing credentials and isolate reposi
   };
   try {
     assert.equal((await request("/api/shares", { method: "POST", body: '{"token":"PAT"}' })).status, 410);
+    const analysis = await request("/api/analyse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        repository: "keys/demo",
+        tree: [
+          {
+            name: "src",
+            path: "src",
+            type: "tree",
+            sha: "tree",
+            children: [{ name: "server.ts", path: "src/server.ts", type: "blob", sha: "file", size: 120 }],
+          },
+          { name: "package.json", path: "package.json", type: "blob", sha: "manifest", size: 40 },
+        ],
+        languages: { TypeScript: 120 },
+        commits: [{ sha: "commit", message: "feat: test", author: "Test", date: new Date().toISOString() }],
+        securityFiles: [{ path: "src/server.ts", content: "export const safe = true;" }],
+      }),
+    });
+    assert.equal(analysis.status, 200);
+    const report = await analysis.json();
+    assert.ok(report.systemMap.zones.length > 0);
+    assert.match(report.genome.serial, /^[A-Z0-9]{6}$/);
     assert.equal(calls, 0);
     const { state } = await authorize();
     assert.equal((await request("/api/auth/callback?code=code&state=invalid")).status, 400);

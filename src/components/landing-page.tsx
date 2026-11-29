@@ -54,7 +54,7 @@ export function LandingPage({
   const repo = parseGitHubUrl(repoUrl);
   const sourceCodeUrl = import.meta.env.VITE_SOURCE_CODE_URL;
   const selfHostingUrl = sourceCodeUrl
-    ? `${sourceCodeUrl.replace(/\/$/, "")}/blob/main/docs/SELF_HOSTING.md`
+    ? `${sourceCodeUrl.replace(/\/$/, "")}/blob/main/.github/docs/SELF_HOSTING.md`
     : "/self-hosting.md";
 
   useEffect(() => {

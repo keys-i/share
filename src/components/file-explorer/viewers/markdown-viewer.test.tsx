@@ -183,15 +183,15 @@ describe("MarkdownViewer", () => {
     expect(img).toHaveAttribute("src", "https://example.com/logo.png");
   });
 
-  it("should render GFM tables", () => {
+  it("renders GFM tables in a scrollable wrapper", () => {
     const file = createMockFile({
       content: Buffer.from("| Header 1 | Header 2 |\n|----------|----------|\n| Cell 1 | Cell 2 |").toString("base64"),
     });
 
-    render(<MarkdownViewer file={file} {...defaultProps} />);
+    const { container } = render(<MarkdownViewer file={file} {...defaultProps} />);
 
     expect(screen.getByText("Header 1")).toBeInTheDocument();
-    expect(screen.getByText("Cell 1")).toBeInTheDocument();
+    expect(container.querySelector(".markdown-table table")).toBeInTheDocument();
   });
 
   it("should render GFM strikethrough", () => {
@@ -205,11 +205,16 @@ describe("MarkdownViewer", () => {
     expect(strikethrough.tagName).toBe("DEL");
   });
 
-  it("uses GitHub-compatible markdown styling", () => {
-    const file = createMockFile();
+  it("renders GitHub-style heading links and a README outline", () => {
+    const file = createMockFile({
+      content: Buffer.from("# Project\n## Install\n### Local setup\n## Usage").toString("base64"),
+    });
 
     const { container } = render(<MarkdownViewer file={file} {...defaultProps} />);
 
     expect(container.querySelector(".markdown-body")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Install" })).toHaveAttribute("id", "user-content-install");
+    expect(screen.getByRole("navigation", { name: "README outline" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Local setup" })).toHaveAttribute("href", "#user-content-local-setup");
   });
 });

@@ -2,7 +2,7 @@
 
 Share private GitHub repositories with a read-only link. Recipients need no GitHub account; creators sign in through a GitHub App. No personal access tokens are collected or stored.
 
-[Try share.git](https://share.keysi.dev) · [Self-hosting](docs/SELF_HOSTING.md) · [Testing](docs/TESTING.md)
+[Try share.git](https://share.keysi.dev) · [Self-hosting](.github/docs/SELF_HOSTING.md) · [Testing](.github/docs/TESTING.md)
 
 ## Usage
 
@@ -12,7 +12,7 @@ Share private GitHub repositories with a read-only link. Recipients need no GitH
 
 Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the workbench. The landing page can open public repository intelligence directly or start an authorised private share. Public repositories can be browsed at `/<owner>/<repo>/tree`; derived architecture, quality, delivery, code-diversity and activity-cadence analysis is available at `/<owner>/<repo>/insights/<branch>`. Insights deliberately avoid repeating GitHub's profile statistics and add an interactive, deterministic Repository DNA fingerprint that is specific to share.git.
 
-The README studio combines compact signatures, detailed summaries and card-style showcase Markdown with selectable architecture, composition and cadence sections. Output is generated locally, with no external card service or tracking pixel.
+The README studio combines compact signatures, detailed summaries and card-style showcase Markdown with selectable architecture, composition and cadence sections. Repository evidence is analysed by the same-origin API; portable SVG cards contain no external tracker or expiring image endpoint.
 
 Anyone holding a share link can read all branches and history. Removing the repository from the App installation stops further access; downloaded content cannot be recalled. Private clone and ZIP downloads still require the recipient's own GitHub access.
 
@@ -45,11 +45,11 @@ Open the URL printed by `npm run dev` (normally `http://localhost:3000`); the AP
 
 ## Hosting and checks
 
-The React/TanStack frontend runs on GitHub Pages; a Cloudflare Worker handles authorization and repository access, with D1 storing share metadata. See the [self-hosting guide](docs/SELF_HOSTING.md) for production setup and deployment.
+The React/TanStack frontend runs on GitHub Pages; a Cloudflare Worker handles authorisation, repository analysis and repository access, with D1 storing share metadata. See the [self-hosting guide](.github/docs/SELF_HOSTING.md) for production setup and deployment.
 
 ```sh
 npm run build
 npm run validate
 ```
 
-Tests mock GitHub requests and need no credentials. See [testing details](docs/TESTING.md).
+Tests mock GitHub requests and need no credentials. See [testing details](.github/docs/TESTING.md).

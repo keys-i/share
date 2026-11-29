@@ -3,7 +3,8 @@
     ".": {
       "release-type": "node",
       "package-name": "share.git",
-      "include-component-in-tag": false
+      "include-component-in-tag": false,
+      "changelog-path": ".github/CHANGELOG.md"
     }
   }
 }

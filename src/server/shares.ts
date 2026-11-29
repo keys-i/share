@@ -1,6 +1,7 @@
 import { createHash, randomBytes, sign } from "node:crypto";
 import { getMimeType } from "../lib/file-utils.ts";
 import { normalizeShareId } from "../lib/shares.ts";
+import { analyseRequest } from "./analyse.ts";
 import { apiDocsResponse } from "./docs.ts";
 
 export type ShareEnv = {
@@ -294,7 +295,12 @@ export async function handleShareRequest(request: Request, env: ShareEnv): Promi
     else if (request.method === "OPTIONS") response = new Response(null, { status: 204, headers });
     else if (url.pathname === "/api/shares")
       fail(410, "PAT sharing was removed; create a link with GitHub App sign-in");
-    else {
+    else if (url.pathname === "/api/analyse") {
+      if (request.method !== "POST") fail(405, "Method not allowed");
+      const limit = await env.READ_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "local" });
+      if (!limit.success) fail(429, "Too many requests; try again in a minute");
+      response = await analyseRequest(request);
+    } else {
       if (request.method !== "GET") fail(405, "Method not allowed");
       if (url.pathname === "/api/auth/start") response = await startAuthorization(request, url, env);
       else if (url.pathname === "/api/auth/callback" || url.pathname === "/api/auth/callback/")
@@ -320,7 +326,7 @@ export async function handleShareRequest(request: Request, env: ShareEnv): Promi
     }
   }
   response.headers.set("Access-Control-Allow-Origin", env.SITE_ORIGIN);
-  response.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  response.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   response.headers.set("Access-Control-Allow-Headers", "Accept, Content-Type, User-Agent, X-GitHub-Api-Version");
   response.headers.set(
     "Access-Control-Expose-Headers",
