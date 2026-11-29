@@ -17,6 +17,8 @@ describe("buildSystemMap", () => {
       folder("src", [
         folder("src/routes", [file("src/routes/login.ts")]),
         folder("src/lib", [file("src/lib/token.ts")]),
+        folder("src/domain", [file("src/domain/account.ts")]),
+        folder("src/integrations", [file("src/integrations/events.ts")]),
         folder("src/db", [file("src/db/schema.ts")]),
         file("src/main.ts"),
       ]),
@@ -24,11 +26,18 @@ describe("buildSystemMap", () => {
       folder(".github", [folder(".github/workflows", [file(".github/workflows/release.yml")])]),
     ]);
 
-    expect(map.zones.map(({ id }) => id)).toEqual(["entry", "core", "data", "quality", "delivery"]);
-    expect(map.zones.find(({ id }) => id === "entry")?.items.map(({ path }) => path)).toEqual([
-      "src/main.ts",
-      "src/routes",
+    expect(map.zones.map(({ id }) => id)).toEqual([
+      "entry",
+      "transport",
+      "core",
+      "domain",
+      "integration",
+      "data",
+      "quality",
+      "delivery",
     ]);
+    expect(map.zones.find(({ id }) => id === "entry")?.items.map(({ path }) => path)).toEqual(["src/main.ts"]);
+    expect(map.zones.find(({ id }) => id === "transport")?.items.map(({ path }) => path)).toEqual(["src/routes"]);
     expect(map.entryPoints.map(({ path }) => path)).toEqual(["src/main.ts"]);
     expect(map.boundaries.map(({ path }) => path)).toContain("src/routes/login.ts");
   });

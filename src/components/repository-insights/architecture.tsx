@@ -7,7 +7,10 @@ import { ArchitectureDiagram, diagramModes } from "./diagram";
 
 const zoneStyle: Record<SystemZoneId, string> = {
   entry: "border-sky-500 bg-sky-100 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+  transport: "border-indigo-500 bg-indigo-100 text-indigo-950 dark:bg-indigo-950/60 dark:text-indigo-100",
   core: "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-950 dark:bg-fuchsia-950/60 dark:text-fuchsia-100",
+  domain: "border-purple-500 bg-purple-100 text-purple-950 dark:bg-purple-950/60 dark:text-purple-100",
+  integration: "border-teal-500 bg-teal-100 text-teal-950 dark:bg-teal-950/60 dark:text-teal-100",
   data: "border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
   quality: "border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
   delivery: "border-rose-500 bg-rose-100 text-rose-950 dark:bg-rose-950/60 dark:text-rose-100",

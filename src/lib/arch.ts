@@ -1,7 +1,7 @@
 import { summariseTree, type TreeStats } from "./repo-insights.ts";
 import type { TreeNode } from "./types/github.ts";
 
-export type SystemZoneId = "entry" | "core" | "data" | "quality" | "delivery";
+export type SystemZoneId = "entry" | "transport" | "core" | "domain" | "integration" | "data" | "quality" | "delivery";
 
 export type SystemItem = TreeStats & {
   name: string;
@@ -28,43 +28,79 @@ const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegE
   {
     id: "entry",
     label: "Interface layer",
-    purpose: "User-facing surfaces and likely execution entry points",
+    purpose: "User-facing surfaces and execution entry points",
     question: "Where does work enter the system?",
     checks: [
       "Trace input to its first handler",
       "Check validation and user-visible failures",
       "Find every caller before changing the contract",
     ],
+    matches: [/(^|\/)(app|apps|pages?|views?|ui|components?|web|client|public)$/i, /(^|\/)(index|main|app)\.[^/]+$/i],
+  },
+  {
+    id: "transport",
+    label: "Transport layer",
+    purpose: "Protocol handlers, routes and background execution",
+    question: "How does work cross the system boundary?",
+    checks: [
+      "Validate untrusted input at the boundary",
+      "Keep transport concerns outside product rules",
+      "Trace timeouts and protocol failures",
+    ],
     matches: [
-      /(^|\/)(app|apps|pages?|routes?|views?|ui|components?|web|client|public)$/i,
-      /(^|\/)(index|main|app|server|worker)\.[^/]+$/i,
+      /(^|\/)(api|routes?|controllers?|handlers?|middleware|transport|http|rpc|graphql)$/i,
+      /(^|\/)(server|worker)\.[^/]+$/i,
     ],
   },
   {
     id: "core",
     label: "Application layer",
-    purpose: "Shared rules, features and reusable application behaviour",
-    question: "Where do product rules live?",
+    purpose: "Use cases, features and application orchestration",
+    question: "Where is work coordinated?",
     checks: [
       "Identify callers and downstream contracts",
-      "Keep product rules independent of presentation",
+      "Keep orchestration independent of delivery",
       "Run the nearest focused tests",
     ],
-    matches: [/(^|\/)(lib|libs|core|domain|features?|services?|modules?|internal|packages?|shared)$/i],
+    matches: [/(^|\/)(lib|libs|core|features?|services?|modules?|use-cases?|internal|packages?|shared)$/i],
+  },
+  {
+    id: "domain",
+    label: "Domain layer",
+    purpose: "Business entities, policies and invariant rules",
+    question: "Which rules must always hold?",
+    checks: [
+      "Keep invariants independent of frameworks",
+      "Model invalid states explicitly",
+      "Verify behaviour at the domain boundary",
+    ],
+    matches: [/(^|\/)(domain|entities|value-objects?|aggregates?|policies|rules)$/i],
+  },
+  {
+    id: "integration",
+    label: "Integration layer",
+    purpose: "Identity, external systems, messaging and adapters",
+    question: "Where does trust leave the process?",
+    checks: [
+      "Verify authentication and authorisation",
+      "Bound retries, timeouts and external failures",
+      "Keep provider details behind adapters",
+    ],
+    matches: [
+      /(^|\/)(auth|oauth|session|adapters?|integrations?|clients?|events?|queues?|messaging|brokers?|webhooks?)$/i,
+    ],
   },
   {
     id: "data",
-    label: "Data and integration layer",
-    purpose: "External APIs, identity, persistence and state transitions",
-    question: "Where does trust or state change?",
+    label: "Persistence layer",
+    purpose: "Stored state, schemas, repositories and caches",
+    question: "Where does durable state change?",
     checks: [
-      "Verify authentication and authorisation",
       "Check schema and migration compatibility",
-      "Trace retries, timeouts and failure handling",
+      "Preserve transaction and consistency rules",
+      "Confirm rollback and recovery paths",
     ],
-    matches: [
-      /(^|\/)(api|auth|oauth|session|db|database|data|migrations?|schema|storage|repositories|adapters?|integrations?|clients?)$/i,
-    ],
+    matches: [/(^|\/)(db|database|data|migrations?|schema|storage|repositories|models?|cache|redis|persistence)$/i],
   },
   {
     id: "quality",
@@ -160,7 +196,7 @@ export function buildSystemMap(tree: TreeNode[]): SystemMap {
     .slice(0, 6);
   const boundaries = nodes
     .filter(({ path }) =>
-      /(^|\/)(api|auth|oauth|session|middleware|routes?|server|worker|db|database|schema|migrations?)(\/|\.|-|$)/i.test(
+      /(^|\/)(api|auth|oauth|session|middleware|routes?|server|worker|clients?|adapters?|integrations?|webhooks?|queues?|db|database|schema|migrations?)(\/|\.|-|$)/i.test(
         path,
       ),
     )
