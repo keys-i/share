@@ -69,7 +69,7 @@ it("shows repository insights and returns to the file browser", async () => {
   });
   const { unmount } = render(<RouterProvider router={router} />, { container: document });
   try {
-    expect(await screen.findByRole("heading", { name: "Interactive architecture" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Repository map" })).toBeVisible();
     expect(screen.getByText(/TypeScript share of detected code/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));
