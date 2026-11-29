@@ -205,20 +205,7 @@ export function LandingPage({
             </a>
           </div>
 
-          <div className="share-hero-tool" data-shared={Boolean(link)}>
-            <div className="share-mascot" data-motion="mascot" aria-hidden="true">
-              <span className="share-folder-file">
-                <Code2 />
-              </span>
-              <svg className="share-folder-body" viewBox="0 0 124 112" aria-hidden="true">
-                <path d="M3 99V14A11 11 0 0 1 14 3h26a10 10 0 0 1 8 4l12 15h49a12 12 0 0 1 12 12v65a10 10 0 0 1-10 10H13A10 10 0 0 1 3 99Z" />
-              </svg>
-              <div className="share-folder-face">
-                <i />
-                <i />
-                <span />
-              </div>
-            </div>
+          <div className="share-hero-tool">
             <section id={`${id}-create-link`} className="share-form-panel" aria-labelledby={`${id}-create-title`}>
               <div className="share-panel-bar">
                 <span />

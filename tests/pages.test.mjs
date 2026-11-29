@@ -9,7 +9,7 @@ import { localeMetadata, seerProject } from "../tools/config/seer.config.ts";
 test("Pages prerenders ten localized homepages and keeps deep links in a noindex app shell", () => {
   const home = readFileSync("dist/client/index.html", "utf8");
   const fallback = readFileSync("dist/client/404.html", "utf8");
-  assert.match(home, /<h1\b[^>]*>Share a private GitHub repository/);
+  assert.match(home, /<h1\b[^>]*>Inspect a repository before you share it\./);
   assert.match(home, /"name":"share\.git"/);
   assert.ok(!home.includes("Built on Jason Xie"));
   for (const section of ["features", "how-it-works", "use-cases", "self-host"]) {

@@ -24,18 +24,16 @@ describe("landing page", () => {
   it("prefills repository shortcuts for analysis or private sharing", () => {
     render(<LandingPage content={content} initialRepository="octocat/Hello-World" />);
     expect(screen.getByRole("textbox", { name: "GitHub repository" })).toHaveValue("octocat/Hello-World");
-    expect(screen.getByRole("button", { name: "Analyse repository" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Sign in and create link" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Inspect public repo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create private link" })).toBeEnabled();
   });
 
   it("explains sharing and links to the configured project source and self-hosting guide", async () => {
     vi.stubEnv("VITE_SOURCE_CODE_URL", "https://github.com/example/share");
     render(<LandingPage content={content} />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Understand any repository. Share private code safely.",
-    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Inspect a repository before you share it.");
     expect(screen.getByRole("link", { name: "share.git home" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Not another GitHub stats page" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Repository structure" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How it works" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Features" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Use cases" })).toBeInTheDocument();
@@ -71,7 +69,7 @@ describe("landing page", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "GitHub repository" }), {
       target: { value: "https://github.com/octocat/Hello-World" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Analyse repository" }));
+    fireEvent.click(screen.getByRole("button", { name: "Inspect public repo" }));
     expect(navigate).toHaveBeenCalledWith({ href: "/octocat/Hello-World/insights" });
   });
 
@@ -112,14 +110,14 @@ describe("landing page", () => {
     render(<LandingPage content={content} />);
     expect(observer).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Features" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Sign in and create link" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create private link" })).toBeVisible();
   });
 
   it("rejects lookalike GitHub URLs before starting authorization", () => {
     render(<LandingPage content={content} />);
     const input = screen.getByRole("textbox", { name: "GitHub repository" });
     fireEvent.change(input, { target: { value: "https://github.com.example.com/owner/repo" } });
-    expect(screen.getByRole("button", { name: "Sign in and create link" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create private link" })).toBeDisabled();
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a GitHub repository URL or owner/repo");
     expect(input).toHaveAttribute("aria-invalid", "true");
