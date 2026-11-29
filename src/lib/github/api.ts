@@ -9,6 +9,7 @@ import type {
   DirectoryEntry,
   FileContent,
   GitHubUser,
+  ProfileRepo,
   RepoInfo,
   TreeItem,
   TreeNode,
@@ -748,4 +749,31 @@ export async function getAuthenticatedUser(token: string): Promise<GitHubUser> {
     console.error("Failed to fetch commit count:", error);
     throw error;
   }
+}
+
+export async function getProfileRepos(username: string, accountType: string): Promise<ProfileRepo[]> {
+  const octokit = createGitHubClient();
+  const common = {
+    sort: "updated" as const,
+    direction: "desc" as const,
+    per_page: 100,
+    headers: GITHUB_API_HEADERS,
+  };
+  const response =
+    accountType === "Organization"
+      ? await octokit.request("GET /orgs/{org}/repos", { org: username, type: "public", ...common })
+      : await octokit.request("GET /users/{username}/repos", { username, type: "owner", ...common });
+  notifyRateLimitHeaders(extractRateLimitHeaders(response.headers));
+  return response.data.map((repo) => ({
+    name: repo.name,
+    fullName: repo.full_name,
+    description: repo.description,
+    language: repo.language ?? null,
+    stars: repo.stargazers_count ?? 0,
+    forks: repo.forks_count ?? 0,
+    topics: repo.topics ?? [],
+    updatedAt: repo.updated_at ?? repo.created_at ?? "",
+    isFork: repo.fork,
+    archived: repo.archived ?? false,
+  }));
 }

@@ -1,27 +1,31 @@
-import { Activity, FileText, Images, Map as MapIcon } from "lucide-react";
+import { Compass, Images, Map as MapIcon, ShieldCheck } from "lucide-react";
 import * as React from "react";
+import { buildRepositoryBrief } from "@/lib/brief";
 import {
   analyseComposition,
-  buildAchievements,
   buildArchitecture,
   buildRepositoryDna,
   calculateActivityStreak,
-  createReadmeSummary,
   summariseTree,
 } from "@/lib/repo-insights";
-import { AchievementList } from "./achievements";
+import { analyseSecurity } from "@/lib/security";
 import { ArchitecturePanel } from "./architecture";
-import { CardStudio } from "./cards";
-import { CompositionPanel } from "./composition";
-import { DnaPanel } from "./dna";
+import { Briefing } from "./brief";
+import { RepoDeck } from "./deck";
 import { InsightsHeader } from "./header";
-import { StatDeck } from "./stats";
-import { ReadmeStudio } from "./studio";
+import { SecurityLab } from "./security";
 import type { RepositoryInsightsProps } from "./types";
 
-type Workspace = "architecture" | "cards" | "readme" | "signals";
+type Workspace = "brief" | "architecture" | "security" | "deck";
 
 const workspaces = [
+  {
+    id: "brief",
+    label: "Field guide",
+    detail: "Find the next useful move",
+    icon: Compass,
+    colour: "border-amber-500 bg-amber-100 dark:bg-amber-950/50",
+  },
   {
     id: "architecture",
     label: "Architecture",
@@ -30,25 +34,18 @@ const workspaces = [
     colour: "border-sky-500 bg-sky-100 dark:bg-sky-950/50",
   },
   {
-    id: "cards",
-    label: "Card generator",
-    detail: "Make downloadable SVGs",
+    id: "security",
+    label: "Security lab",
+    detail: "Inspect controls and risks",
+    icon: ShieldCheck,
+    colour: "border-emerald-500 bg-emerald-100 dark:bg-emerald-950/50",
+  },
+  {
+    id: "deck",
+    label: "Trading cards",
+    detail: "Collect and share this repo",
     icon: Images,
     colour: "border-rose-500 bg-rose-100 dark:bg-rose-950/50",
-  },
-  {
-    id: "readme",
-    label: "README studio",
-    detail: "Build and preview Markdown",
-    icon: FileText,
-    colour: "border-violet-500 bg-violet-100 dark:bg-violet-950/50",
-  },
-  {
-    id: "signals",
-    label: "Signals",
-    detail: "Inspect DNA and code mix",
-    icon: Activity,
-    colour: "border-emerald-500 bg-emerald-100 dark:bg-emerald-950/50",
   },
 ] satisfies ReadonlyArray<{
   id: Workspace;
@@ -74,41 +71,22 @@ export function RepositoryInsights({
   const streak = React.useMemo(() => calculateActivityStreak(recentCommits), [recentCommits]);
   const composition = React.useMemo(() => analyseComposition(languages), [languages]);
   const dna = React.useMemo(() => buildRepositoryDna(architecture, treeStats), [architecture, treeStats]);
-  const achievements = React.useMemo(
-    () =>
-      buildAchievements({
-        architecture,
-        treeStats,
-        composition,
-        currentStreak: streak.current,
-      }),
-    [architecture, treeStats, composition, streak.current],
-  );
-  const [workspace, setWorkspace] = React.useState<Workspace>("architecture");
+  const security = React.useMemo(() => analyseSecurity(tree), [tree]);
+  const brief = React.useMemo(() => buildRepositoryBrief(tree), [tree]);
+  const [workspace, setWorkspace] = React.useState<Workspace>("brief");
   const [selectedLayer, setSelectedLayer] = React.useState(0);
-  const [copyState, setCopyState] = React.useState<"idle" | "copied" | "error">("idle");
-
-  const copyMarkdown = React.useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(
-        createReadmeSummary(repo, architecture, treeStats, composition, streak, dna, treeTruncated),
-      );
-      setCopyState("copied");
-      window.setTimeout(() => setCopyState("idle"), 2000);
-    } catch {
-      setCopyState("error");
-    }
-  }, [repo, architecture, treeStats, composition, streak, dna, treeTruncated]);
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 p-3 md:p-6" aria-labelledby={titleId}>
-      <InsightsHeader titleId={titleId} repo={repo} copyState={copyState} onCopy={() => void copyMarkdown()} />
+      <InsightsHeader titleId={titleId} repo={repo} />
 
       <section className="rounded-[2rem] border-2 bg-amber-50 p-3 shadow-[6px_6px_0_0_currentColor] dark:bg-amber-950/20 md:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
           <div>
-            <p className="text-sm font-black">Choose a play mode</p>
-            <p className="text-xs text-muted-foreground">Every tool is one click away — no treasure hunt</p>
+            <p className="text-sm font-black">Choose your expedition</p>
+            <p className="text-xs text-muted-foreground">
+              Useful paths, system maps, security missions and collectible cards
+            </p>
           </div>
           <span className="rotate-2 rounded-full border-2 bg-white px-3 py-1 text-xs font-black text-slate-900">
             ✦ live repo lab
@@ -144,6 +122,7 @@ export function RepositoryInsights({
       </section>
 
       <div id={`${tabsId}-${workspace}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${workspace}-tab`}>
+        {workspace === "brief" && <Briefing brief={brief} treeTruncated={treeTruncated} onOpenPath={onOpenPath} />}
         {workspace === "architecture" && (
           <ArchitecturePanel
             architecture={architecture}
@@ -155,36 +134,17 @@ export function RepositoryInsights({
             onOpenPath={onOpenPath}
           />
         )}
-        {workspace === "cards" && (
-          <CardStudio
+        {workspace === "security" && <SecurityLab analysis={security} onOpenPath={onOpenPath} />}
+        {workspace === "deck" && (
+          <RepoDeck
             repo={repo}
             architecture={architecture}
             treeStats={treeStats}
             composition={composition}
             streak={streak}
             dna={dna}
+            security={security}
           />
-        )}
-        {workspace === "readme" && (
-          <ReadmeStudio
-            repo={repo}
-            architecture={architecture}
-            treeStats={treeStats}
-            composition={composition}
-            streak={streak}
-            dna={dna}
-            truncated={treeTruncated}
-          />
-        )}
-        {workspace === "signals" && (
-          <div className="space-y-6">
-            <StatDeck architecture={architecture} treeStats={treeStats} streak={streak} />
-            <DnaPanel dna={dna} />
-            <div className="grid gap-5 xl:grid-cols-[0.7fr_1.3fr]">
-              <CompositionPanel composition={composition} />
-              <AchievementList achievements={achievements} />
-            </div>
-          </div>
         )}
       </div>
     </main>

@@ -193,3 +193,16 @@ export type GitHubPrivateUser = GitHubPublicUser & {
   business_plus?: boolean;
   ldap_dn?: string;
 };
+
+export type ProfileRepo = {
+  name: string;
+  fullName: string;
+  description: string | null;
+  language: string | null;
+  stars: number;
+  forks: number;
+  topics: string[];
+  updatedAt: string;
+  isFork: boolean;
+  archived: boolean;
+};

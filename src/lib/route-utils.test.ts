@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRepoPath } from "./route-utils";
+import { parseProfilePath, parseRepoPath } from "./route-utils";
 
 describe("parseRepoPath", () => {
   it("leaves the branch unset so the repository default can be used", () => {
@@ -73,5 +73,19 @@ describe("parseRepoPath", () => {
     // When only owner/repo is provided, defaults are applied
     const result = parseRepoPath("owner/repo");
     expect(result?.viewType).toBe("tree");
+  });
+});
+
+describe("parseProfilePath", () => {
+  it("accepts one GitHub account segment", () => {
+    expect(parseProfilePath("keys-i")).toBe("keys-i");
+    expect(parseProfilePath("/github/")).toBe("github");
+  });
+
+  it("rejects repository and internal paths", () => {
+    expect(parseProfilePath("keys-i/share")).toBeNull();
+    expect(parseProfilePath("api")).toBeNull();
+    expect(parseProfilePath("__shell")).toBeNull();
+    expect(parseProfilePath("")).toBeNull();
   });
 });

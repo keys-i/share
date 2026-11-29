@@ -40,3 +40,10 @@ export function parseRepoPath(splatPath: string): ParsedRepoPath | null {
     path,
   };
 }
+
+export function parseProfilePath(splatPath: string): string | null {
+  const segments = splatPath.split("/").filter(Boolean);
+  if (segments.length !== 1) return null;
+  const username = segments[0];
+  return username === "api" || username.startsWith(".") || username.startsWith("__") ? null : username;
+}

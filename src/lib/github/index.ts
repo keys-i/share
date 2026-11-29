@@ -7,9 +7,11 @@ export {
   getDirectoryTree,
   getFileContent,
   getLanguages,
+  getProfileRepos,
   getRepoInfo,
   getRepoTree,
   getTotalCommitCount,
+  getUser,
 } from "./api";
 
 // Re-export client utilities

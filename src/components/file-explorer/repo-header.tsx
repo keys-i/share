@@ -168,19 +168,18 @@ export function RepoHeader({
       {/* Top row: Avatar, name, visibility, clone button */}
       <div className="flex items-center gap-3">
         {(repo.avatarUrl || user?.avatar_url) && (
-          <a href={`https://github.com/${repo.owner}`} target="_blank" rel="noopener noreferrer">
-            <img src={repo.avatarUrl || user?.avatar_url} alt={repo.owner} className="size-8 md:size-10 rounded-full" />
-          </a>
+          <Link to="/$" params={{ _splat: repo.owner }} aria-label={`Open ${repo.owner} profile studio`}>
+            <img src={repo.avatarUrl || user?.avatar_url} alt="" className="size-8 rounded-full md:size-10" />
+          </Link>
         )}
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <a
-            href={`https://github.com/${repo.owner}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 hover:underline text-sm md:text-base truncate"
+          <Link
+            to="/$"
+            params={{ _splat: repo.owner }}
+            className="truncate text-sm text-blue-500 hover:underline md:text-base"
           >
             {repo.owner}
-          </a>
+          </Link>
           <span className="text-muted-foreground">/</span>
           <Link
             to="/$"

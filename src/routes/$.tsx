@@ -6,6 +6,7 @@ import { FileExplorer } from "@/components/file-explorer/file-explorer";
 import { FileViewer } from "@/components/file-explorer/file-viewer";
 import { MinimalRepoHeader, RepoHeader } from "@/components/file-explorer/repo-header";
 import { LandingPage } from "@/components/landing-page";
+import { ProfileView } from "@/components/profile";
 import { RepoAccessDialog } from "@/components/repo-access-dialog";
 import { RepoErrorBoundary } from "@/components/repo-error-boundary";
 import { RepoPending } from "@/components/repo-pending";
@@ -27,18 +28,16 @@ import {
 import { RateLimitError } from "@/lib/github/api";
 import { useRateLimit } from "@/lib/github/rate-limit";
 import { defaultLocale, loadLocale } from "@/lib/localization";
-import { parseRepoPath } from "@/lib/route-utils";
+import { parseProfilePath, parseRepoPath } from "@/lib/route-utils";
 import { normalizeShareId, repositoryShortcut, resolveSharedRepo } from "@/lib/shares";
 import { findNode } from "@/lib/tree-utils";
 import type { TreeNode } from "@/lib/types/github";
 
 function RouteComponent() {
-  const { shortcut, content } = Route.useLoaderData();
-  return shortcut && content ? (
-    <LandingPage key={shortcut} initialRepository={shortcut} content={content} />
-  ) : (
-    <RepositoryBrowser />
-  );
+  const { shortcut, content, profile } = Route.useLoaderData();
+  if (shortcut && content) return <LandingPage key={shortcut} initialRepository={shortcut} content={content} />;
+  if (profile) return <ProfileView username={profile} />;
+  return <RepositoryBrowser />;
 }
 
 function RepositoryBrowser() {
@@ -743,11 +742,19 @@ export const Route = createFileRoute("/$")({
   ssr: false,
   validateSearch: () => ({}),
   loader: async ({ params }) => {
-    const shortcut = repositoryShortcut(params._splat ?? "");
-    if (shortcut) return { shortcut, share: null, content: await loadLocale(defaultLocale) };
-    const parsed = parseRepoPath(params._splat ?? "");
+    const splat = params._splat ?? "";
+    const shortcut = repositoryShortcut(splat);
+    if (shortcut) return { shortcut, share: null, content: await loadLocale(defaultLocale), profile: null };
+    const profile = parseProfilePath(splat);
+    if (profile) return { shortcut: null, share: null, content: null, profile };
+    const parsed = parseRepoPath(splat);
     if (!parsed || parsed.owner.startsWith(".") || parsed.owner.startsWith("__")) throw notFound({ routeId: "/$" });
-    return { shortcut: null, share: await resolveSharedRepo(parsed.owner, parsed.repo), content: null };
+    return {
+      shortcut: null,
+      share: await resolveSharedRepo(parsed.owner, parsed.repo),
+      content: null,
+      profile: null,
+    };
   },
   errorComponent: ErrorComponent,
   component: RouteComponent,

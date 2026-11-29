@@ -69,15 +69,70 @@ it("opens every repository insight tool and returns to the file browser", async 
   });
   const { unmount } = render(<RouterProvider router={router} />, { container: document });
   try {
-    expect(await screen.findByRole("heading", { name: "Software architecture" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Card generator/ }));
-    expect(screen.getByRole("heading", { name: "Card generator" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /README studio/ }));
-    expect(screen.getByRole("heading", { name: "README studio" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Signals/ }));
-    expect(screen.getByText(/TypeScript share of detected code/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Find the risky path before it finds you." })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Architecture/ }));
+    expect(screen.getByRole("heading", { name: "Software architecture" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Security lab/ }));
+    expect(screen.getByRole("heading", { name: "Security field lab" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Trading cards/ }));
+    expect(screen.getByRole("heading", { name: "Repository trading cards" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));
+  } finally {
+    unmount();
+    router.options.context.queryClient.clear();
+  }
+});
+
+it("keeps profile tools on account pages instead of repository insights", async () => {
+  server.use(
+    http.get("https://api.github.com/users/:username", () =>
+      HttpResponse.json({
+        login: "test-owner",
+        avatar_url: "https://avatars.githubusercontent.com/u/1",
+        name: "Test Owner",
+        type: "User",
+        bio: "Builds useful things",
+        html_url: "https://github.com/test-owner",
+        followers: 12,
+        following: 3,
+        public_repos: 1,
+        created_at: "2020-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    ),
+    http.get("https://api.github.com/users/:username/repos", () =>
+      HttpResponse.json([
+        {
+          name: "test-repo",
+          full_name: "test-owner/test-repo",
+          description: "A useful test repository",
+          language: "TypeScript",
+          stargazers_count: 12,
+          forks_count: 3,
+          topics: ["visualisation"],
+          updated_at: "2026-01-01T00:00:00Z",
+          created_at: "2020-01-01T00:00:00Z",
+          fork: false,
+          archived: false,
+        },
+      ]),
+    ),
+  );
+  const router = getRouter();
+  router.update({
+    context: router.options.context,
+    defaultPendingMinMs: 0,
+    history: createMemoryHistory({ initialEntries: ["/test-owner"] }),
+  });
+  const { unmount } = render(<RouterProvider router={router} />, { container: document });
+  try {
+    expect(await screen.findByRole("heading", { name: "Test Owner" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: /Profile atlas/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Trading cards/ }));
+    expect(screen.getByRole("heading", { name: "Profile trading cards" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /README studio/ }));
+    expect(screen.getByRole("heading", { name: "README studio" })).toBeVisible();
   } finally {
     unmount();
     router.options.context.queryClient.clear();
