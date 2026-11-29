@@ -6,7 +6,7 @@ describe("localized public pages", () => {
     const { Route: localeRoute } = await import("../routes/$locale");
     const { Route: repositoryRoute } = await import("../routes/$");
     for (const [route, params, routeId] of [
-      [localeRoute, { locale: "unknown" }, "/$locale"],
+      [localeRoute, { locale: "__unknown" }, "/$locale"],
       [repositoryRoute, { _splat: "__invalid/path" }, "/$"],
     ] as const) {
       const loader = route.options.loader;
