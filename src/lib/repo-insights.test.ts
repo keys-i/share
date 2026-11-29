@@ -100,5 +100,18 @@ describe("repository insights analysis", () => {
     expect(markdown).not.toContain("Stars");
     expect(markdown).not.toContain("Forks");
     expect(markdown).toContain("https://share.keysi.dev/keys-i/share/insights/main");
+    const showcase = createReadmeSummary(
+      repo,
+      architecture,
+      summariseTree(tree),
+      analyseComposition({ TypeScript: 80, CSS: 20 }),
+      { activeDays: 4, current: 3, longest: 3 },
+      buildRepositoryDna(architecture, summariseTree(tree)),
+      false,
+      { format: "showcase", structure: true, composition: false, activity: false },
+    );
+    expect(showcase).toContain("| Product | Quality | Delivery | Knowledge | Folder depth | Layer balance |");
+    expect(showcase).not.toContain("Code diversity");
+    expect(showcase).not.toContain("Activity cadence");
   });
 });

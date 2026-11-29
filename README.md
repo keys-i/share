@@ -12,6 +12,8 @@ Share private GitHub repositories with a read-only link. Recipients need no GitH
 
 Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the form. This does not create a share or grant access. Public repositories can be browsed at `/<owner>/<repo>/tree`; derived architecture, quality, delivery, code-diversity and activity-cadence analysis is available at `/<owner>/<repo>/insights/<branch>`. Insights deliberately avoid repeating GitHub's profile statistics and add an interactive, deterministic Repository DNA fingerprint that is specific to share.git.
 
+The README studio combines compact signatures, detailed summaries and card-style showcase Markdown with selectable architecture, composition and cadence sections. Output is generated locally, with no external card service or tracking pixel.
+
 Anyone holding a share link can read all branches and history. Removing the repository from the App installation stops further access; downloaded content cannot be recalled. Private clone and ZIP downloads still require the recipient's own GitHub access.
 
 Interactive Scalar API documentation is served from [share.keysi.dev/api](https://share.keysi.dev/api/), on the same origin as the application.

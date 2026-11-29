@@ -28,6 +28,20 @@ export type Achievement = {
   title: string;
   detail: string;
 };
+export type ReadmeFormat = "compact" | "detailed" | "showcase";
+export type ReadmeOptions = {
+  format: ReadmeFormat;
+  structure: boolean;
+  composition: boolean;
+  activity: boolean;
+};
+
+const defaultReadmeOptions: ReadmeOptions = {
+  format: "detailed",
+  structure: true,
+  composition: true,
+  activity: true,
+};
 
 const layerDefinitions: ReadonlyArray<{
   name: string;
@@ -355,26 +369,59 @@ export function createReadmeSummary(
   streak: { activeDays: number; current: number; longest: number },
   dna: RepositoryDna,
   truncated: boolean,
+  options: ReadmeOptions = defaultReadmeOptions,
 ) {
   const qualityFiles = architecture.find(({ name }) => name === "Quality")?.stats.files ?? 0;
   const deliveryRoots = architecture.find(({ name }) => name === "Delivery")?.items.length ?? 0;
   const qualityShare = treeStats.files ? (qualityFiles / treeStats.files) * 100 : 0;
   const qualityLabel = qualityFiles === 1 ? "file" : "files";
-  return [
-    `## ${repo.fullName} architecture analysis`,
+  const heading =
+    options.format === "compact"
+      ? `### ${repo.fullName} · ${dna.fingerprint}`
+      : `## ${repo.fullName} architecture analysis`;
+  const lines = [
+    heading,
     "",
-    repo.description ?? "Repository architecture overview",
+    options.format === "showcase"
+      ? `> ${repo.description ?? "Repository architecture overview"}`
+      : (repo.description ?? "Repository architecture overview"),
     "",
-    `- **Structure:** ${treeStats.files} files and ${treeStats.folders} folders across ${architecture.length} inferred responsibility layers`,
-    `- **Quality footprint:** ${qualityFiles} conventional quality ${qualityLabel} (${qualityShare.toFixed(1)}% of mapped files)`,
-    `- **Delivery surface:** ${deliveryRoots} automation or delivery roots`,
-    `- **Code diversity:** ${composition.diversityScore.toFixed(0)}% diversity with ${composition.effectiveLanguages.toFixed(1)} effective languages`,
-    `- **Repository DNA:** ${dna.fingerprint}`,
-    `- **Activity cadence:** ${streak.current} current and ${streak.longest} longest consecutive active days in the ${streak.activeDays}-day sample`,
-    truncated ? "- **Scope:** GitHub truncated this very large repository tree, so structural values are partial" : "",
+  ];
+
+  if (options.structure && options.format === "showcase") {
+    lines.push(
+      "### Repository DNA",
+      "",
+      "| Product | Quality | Delivery | Knowledge | Folder depth | Layer balance |",
+      "| ---: | ---: | ---: | ---: | ---: | ---: |",
+      `| ${dna.axes.map(({ score }) => `${score}%`).join(" | ")} |`,
+      "",
+    );
+  } else if (options.structure) {
+    lines.push(
+      `- **Structure:** ${treeStats.files} files and ${treeStats.folders} folders across ${architecture.length} inferred responsibility layers`,
+      `- **Quality footprint:** ${qualityFiles} conventional quality ${qualityLabel} (${qualityShare.toFixed(1)}% of mapped files)`,
+      `- **Delivery surface:** ${deliveryRoots} automation or delivery roots`,
+      `- **Repository DNA:** ${dna.fingerprint}`,
+    );
+  }
+
+  if (options.composition) {
+    lines.push(
+      `- **Code diversity:** ${composition.diversityScore.toFixed(0)}% diversity with ${composition.effectiveLanguages.toFixed(1)} effective languages`,
+    );
+  }
+  if (options.activity) {
+    lines.push(
+      `- **Activity cadence:** ${streak.current} current and ${streak.longest} longest consecutive active days in the ${streak.activeDays}-day sample`,
+    );
+  }
+  if (truncated && options.structure) {
+    lines.push("- **Scope:** GitHub truncated this very large repository tree, so structural values are partial");
+  }
+  lines.push(
     "",
     `**Explore the interactive analysis:** https://share.keysi.dev/${repo.fullName}/insights/${repo.defaultBranch}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  );
+  return lines.filter(Boolean).join("\n");
 }

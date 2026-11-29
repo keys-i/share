@@ -14,6 +14,7 @@ import { CompositionPanel } from "./composition";
 import { DnaPanel } from "./dna";
 import { InsightsHeader } from "./header";
 import { StatDeck } from "./stats";
+import { ReadmeStudio } from "./studio";
 import type { RepositoryInsightsProps } from "./types";
 
 export function RepositoryInsights({
@@ -74,6 +75,15 @@ export function RepositoryInsights({
         <CompositionPanel composition={composition} />
       </div>
       <AchievementList achievements={achievements} />
+      <ReadmeStudio
+        repo={repo}
+        architecture={architecture}
+        treeStats={treeStats}
+        composition={composition}
+        streak={streak}
+        dna={dna}
+        truncated={treeTruncated}
+      />
     </main>
   );
 }

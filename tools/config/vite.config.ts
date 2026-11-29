@@ -19,7 +19,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       spa: { enabled: true, maskPath: "/__shell" },
-      prerender: { enabled: true, crawlLinks: false, autoStaticPathsDiscovery: false },
+      prerender: { enabled: true, concurrency: 1, crawlLinks: false, autoStaticPathsDiscovery: false },
       pages: localeMetadata.map(({ path }) => ({ path })),
     }),
     viteReact(),
