@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   analyseComposition,
   buildArchitecture,
+  buildRepositoryDna,
   calculateActivityStreak,
   createReadmeSummary,
   summariseTree,
@@ -45,6 +46,7 @@ describe("repository insights analysis", () => {
     expect(layers.map(({ name }) => name)).toEqual(["Product", "Quality", "Foundation"]);
     expect(layers[0].stats).toEqual({ files: 2, folders: 2, bytes: 150 });
     expect(layers[2].items[0]).toMatchObject({ name: "package.json", type: "blob" });
+    expect(buildRepositoryDna(layers, summariseTree(tree)).fingerprint).toBe("P50-Q25-D00-K00-F43-B95");
   });
 
   it("derives concentration and diversity instead of repeating language percentages", () => {
@@ -91,6 +93,7 @@ describe("repository insights analysis", () => {
       summariseTree(tree),
       analyseComposition({ TypeScript: 80, CSS: 20 }),
       { activeDays: 4, current: 3, longest: 3 },
+      buildRepositoryDna(architecture, summariseTree(tree)),
       false,
     );
     expect(markdown).toContain("**Quality footprint:** 1 conventional quality file");

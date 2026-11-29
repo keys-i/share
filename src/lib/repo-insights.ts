@@ -15,6 +15,14 @@ export type CompositionAnalysis = {
   effectiveLanguages: number;
   diversityScore: number;
 };
+export type DnaAxis = {
+  key: "product" | "quality" | "delivery" | "knowledge" | "depth" | "balance";
+  code: "P" | "Q" | "D" | "K" | "F" | "B";
+  label: string;
+  score: number;
+  detail: string;
+};
+export type RepositoryDna = { fingerprint: string; axes: DnaAxis[] };
 export type Achievement = {
   kind: "quality" | "delivery" | "documentation" | "architecture" | "diversity" | "cadence";
   title: string;
@@ -169,6 +177,80 @@ export function formatBytes(bytes: number) {
 }
 
 /**
+ * Build a deterministic fingerprint from structural proportions unique to this repository tree
+ */
+export function buildRepositoryDna(architecture: ArchitectureLayer[], treeStats: TreeStats): RepositoryDna {
+  const filesFor = (name: string) => architecture.find((layer) => layer.name === name)?.stats.files ?? 0;
+  const totalFiles = treeStats.files;
+  const productFiles = filesFor("Product");
+  const qualityFiles = filesFor("Quality");
+  const deliveryFiles = filesFor("Delivery");
+  const documentationFiles = filesFor("Documentation");
+  const readmeFiles =
+    architecture
+      .find(({ name }) => name === "Foundation")
+      ?.items.filter(({ name }) => /^readme(?:\\.|$)/i.test(name))
+      .reduce((sum, item) => sum + item.files, 0) ?? 0;
+  const percentage = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
+  const populatedLayers = architecture.map(({ stats }) => stats.files).filter((files) => files > 0);
+  const layerTotal = populatedLayers.reduce((sum, files) => sum + files, 0);
+  const entropy = populatedLayers.reduce((sum, files) => {
+    const share = files / layerTotal;
+    return sum - share * Math.log(share);
+  }, 0);
+  const balance = populatedLayers.length > 1 ? Math.round((entropy / Math.log(populatedLayers.length)) * 100) : 0;
+
+  const axes: DnaAxis[] = [
+    {
+      key: "product",
+      code: "P",
+      label: "Product",
+      score: percentage(productFiles, totalFiles),
+      detail: `${productFiles} of ${totalFiles} mapped files sit under conventional product roots`,
+    },
+    {
+      key: "quality",
+      code: "Q",
+      label: "Quality",
+      score: percentage(qualityFiles, totalFiles),
+      detail: `${qualityFiles} of ${totalFiles} mapped files sit under conventional quality roots`,
+    },
+    {
+      key: "delivery",
+      code: "D",
+      label: "Delivery",
+      score: percentage(deliveryFiles, totalFiles),
+      detail: `${deliveryFiles} of ${totalFiles} mapped files sit under automation or delivery roots`,
+    },
+    {
+      key: "knowledge",
+      code: "K",
+      label: "Knowledge",
+      score: percentage(documentationFiles + readmeFiles, totalFiles),
+      detail: `${documentationFiles + readmeFiles} mapped documentation and README files form the knowledge signal`,
+    },
+    {
+      key: "depth",
+      code: "F",
+      label: "Folder depth",
+      score: percentage(treeStats.folders, treeStats.files + treeStats.folders),
+      detail: `${treeStats.folders} folders across ${treeStats.files + treeStats.folders} mapped tree nodes`,
+    },
+    {
+      key: "balance",
+      code: "B",
+      label: "Layer balance",
+      score: balance,
+      detail: `Normalised entropy across ${populatedLayers.length} populated responsibility layers`,
+    },
+  ];
+  return {
+    axes,
+    fingerprint: axes.map(({ code, score }) => `${code}${String(score).padStart(2, "0")}`).join("-"),
+  };
+}
+
+/**
  * Derive concentration and diversity signals instead of repeating GitHub's language chart
  */
 export function analyseComposition(languages: Record<string, number>): CompositionAnalysis {
@@ -271,6 +353,7 @@ export function createReadmeSummary(
   treeStats: TreeStats,
   composition: CompositionAnalysis,
   streak: { activeDays: number; current: number; longest: number },
+  dna: RepositoryDna,
   truncated: boolean,
 ) {
   const qualityFiles = architecture.find(({ name }) => name === "Quality")?.stats.files ?? 0;
@@ -286,6 +369,7 @@ export function createReadmeSummary(
     `- **Quality footprint:** ${qualityFiles} conventional quality ${qualityLabel} (${qualityShare.toFixed(1)}% of mapped files)`,
     `- **Delivery surface:** ${deliveryRoots} automation or delivery roots`,
     `- **Code diversity:** ${composition.diversityScore.toFixed(0)}% diversity with ${composition.effectiveLanguages.toFixed(1)} effective languages`,
+    `- **Repository DNA:** ${dna.fingerprint}`,
     `- **Activity cadence:** ${streak.current} current and ${streak.longest} longest consecutive active days in the ${streak.activeDays}-day sample`,
     truncated ? "- **Scope:** GitHub truncated this very large repository tree, so structural values are partial" : "",
     "",
