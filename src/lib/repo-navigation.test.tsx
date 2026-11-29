@@ -60,7 +60,7 @@ it("opens a directory's file before its folder has loaded in the sidebar", async
   }
 });
 
-it("shows repository insights and returns to the file browser", async () => {
+it("opens every repository insight tool and returns to the file browser", async () => {
   const router = getRouter();
   router.update({
     context: router.options.context,
@@ -69,7 +69,12 @@ it("shows repository insights and returns to the file browser", async () => {
   });
   const { unmount } = render(<RouterProvider router={router} />, { container: document });
   try {
-    expect(await screen.findByRole("heading", { name: "Repository map" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Software architecture" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Card generator/ }));
+    expect(screen.getByRole("heading", { name: "Card generator" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /README studio/ }));
+    expect(screen.getByRole("heading", { name: "README studio" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Signals/ }));
     expect(screen.getByText(/TypeScript share of detected code/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));

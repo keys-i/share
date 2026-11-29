@@ -1,5 +1,5 @@
-import { FileCode2, Folder, Layers3, Sparkles } from "lucide-react";
-import { useId } from "react";
+import { ArrowRight, BookOpen, FileCode2, Folder, Layers3, Route, ShieldCheck, Sparkles } from "lucide-react";
+import { useId, useState } from "react";
 import { type ArchitectureLayer, formatBytes, type TreeStats } from "@/lib/repo-insights";
 import type { TreeNode } from "@/lib/types/github";
 
@@ -31,6 +31,38 @@ const layerStyles = [
   },
 ] as const;
 
+type Tour = "system" | "quality" | "delivery";
+
+const tours = [
+  {
+    id: "system",
+    label: "Whole system",
+    detail: "Every responsibility neighbourhood found in the root tree",
+    icon: BookOpen,
+    layers: null,
+  },
+  {
+    id: "quality",
+    label: "Guard rails",
+    detail: "How product code is surrounded by checks and delivery boundaries",
+    icon: ShieldCheck,
+    layers: ["Product", "Quality", "Delivery"],
+  },
+  {
+    id: "delivery",
+    label: "Ship path",
+    detail: "The structural path from foundations to product and automation",
+    icon: Route,
+    layers: ["Foundation", "Product", "Delivery"],
+  },
+] satisfies ReadonlyArray<{
+  id: Tour;
+  label: string;
+  detail: string;
+  icon: typeof BookOpen;
+  layers: string[] | null;
+}>;
+
 function getLayerStyle(index: number) {
   return layerStyles[index % layerStyles.length] as (typeof layerStyles)[number];
 }
@@ -52,114 +84,194 @@ export function ArchitecturePanel({
   onSelectLayer: (index: number) => void;
   onOpenPath: (path: string, type: TreeNode["type"]) => void;
 }) {
+  const [tour, setTour] = useState<Tour>("system");
   const selected = architecture[Math.min(selectedIndex, Math.max(0, architecture.length - 1))];
+  const activeTour = tours.find(({ id }) => id === tour) ?? tours[0];
+  const filteredLayers = activeTour.layers
+    ? architecture.filter(({ name }) => activeTour.layers?.includes(name))
+    : architecture;
+  const visibleLayers = filteredLayers.length ? filteredLayers : architecture;
   const titleId = useId();
 
   return (
     <section
-      className="rounded-[2rem] border-2 bg-background p-4 shadow-[6px_6px_0_0_currentColor] md:p-6"
+      className="overflow-hidden rounded-[2rem] border-2 bg-background shadow-[7px_7px_0_0_currentColor]"
       aria-labelledby={titleId}
     >
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-3">
-            <span className="-rotate-3 rounded-xl border-2 border-amber-500 bg-amber-200 p-2 text-amber-950 shadow-[2px_2px_0_0_currentColor]">
-              <Layers3 className="size-5" />
-            </span>
-            <h2 id={titleId} className="text-xl font-black tracking-tight">
-              Repository map
-            </h2>
+      <div className="relative overflow-hidden border-b-2 bg-[linear-gradient(120deg,var(--color-sky-200),var(--color-violet-200),var(--color-emerald-100))] p-5 text-slate-950 dark:bg-[linear-gradient(120deg,#193652,#39265d,#173d32)] dark:text-white md:p-7">
+        <Sparkles
+          className="absolute right-8 top-6 size-8 rotate-12 text-violet-600 dark:text-violet-300"
+          aria-hidden="true"
+        />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-xs font-black uppercase tracking-[0.18em]">Interactive chapter 01</p>
+            <div className="flex items-center gap-3">
+              <span className="-rotate-3 rounded-xl border-2 border-slate-900 bg-white/80 p-2 shadow-[3px_3px_0_0_currentColor] dark:border-white dark:bg-slate-950/70">
+                <Layers3 className="size-6" />
+              </span>
+              <h2 id={titleId} className="text-2xl font-black tracking-tight md:text-3xl">
+                Software architecture
+              </h2>
+            </div>
+            <p className="mt-3 max-w-3xl text-sm font-medium opacity-75">
+              Follow the repository as a visual story. Every node is inferred from real root paths; select one to
+              inspect its evidence.
+            </p>
           </div>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {treeTruncated
-              ? "A visual neighbourhood map inferred from the partial tree returned for this large repository"
-              : "Pick a neighbourhood to see its purpose, size and the paths that live there"}
+          <p className="rounded-full border-2 border-slate-900 bg-white/75 px-3 py-1.5 text-xs font-black shadow-[2px_2px_0_0_currentColor] dark:border-white dark:bg-slate-950/60">
+            {treeStats.files} files · {treeStats.folders} folders · {formatBytes(treeStats.bytes)}
           </p>
         </div>
-        <p className="rounded-full border bg-muted/40 px-3 py-1.5 text-xs font-bold text-muted-foreground">
-          {treeStats.files} files · {treeStats.folders} folders · {formatBytes(treeStats.bytes)}
-        </p>
       </div>
-      {isLoading ? (
-        <div className="grid min-h-72 place-items-center rounded-[1.5rem] border-2 border-dashed bg-sky-50 text-sm font-semibold text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
-          <span className="flex items-center gap-2">
-            <Sparkles className="size-5" />
-            Drawing the repository map…
-          </span>
-        </div>
-      ) : architecture.length ? (
-        <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-          <div className="relative space-y-3 rounded-[1.5rem] border-2 border-dashed bg-muted/20 p-3 before:absolute before:bottom-9 before:left-9 before:top-9 before:w-1 before:rounded-full before:bg-border">
-            {architecture.map((layer, index) => {
-              const style = getLayerStyle(index);
-              return (
+
+      <div className="p-4 md:p-6">
+        {isLoading ? (
+          <div className="grid min-h-72 place-items-center rounded-[1.5rem] border-2 border-dashed bg-sky-50 text-sm font-semibold text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
+            <span className="flex items-center gap-2">
+              <Sparkles className="size-5" />
+              Drawing the repository map…
+            </span>
+          </div>
+        ) : architecture.length ? (
+          <div className="space-y-6">
+            <div className="grid gap-3 md:grid-cols-3">
+              {tours.map(({ id, label, detail, icon: Icon }, index) => (
                 <button
-                  key={layer.name}
+                  key={id}
                   type="button"
-                  onClick={() => onSelectLayer(index)}
-                  aria-pressed={selectedIndex === index}
-                  className={`relative flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_currentColor] aria-pressed:-rotate-1 aria-pressed:shadow-[4px_4px_0_0_currentColor] ${style.node}`}
+                  onClick={() => setTour(id)}
+                  aria-pressed={tour === id}
+                  className={`flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition hover:-translate-y-1 hover:rotate-1 ${
+                    index === 0
+                      ? "border-sky-400 bg-sky-100 dark:bg-sky-950/50"
+                      : index === 1
+                        ? "border-rose-400 bg-rose-100 dark:bg-rose-950/50"
+                        : "border-emerald-400 bg-emerald-100 dark:bg-emerald-950/50"
+                  } ${tour === id ? "-rotate-1 shadow-[4px_4px_0_0_currentColor] ring-2 ring-foreground" : ""}`}
                 >
-                  <span className={`z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 ${style.orb}`}>
-                    <Layers3 className="size-5" />
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl border-2 bg-white/75 shadow-[2px_2px_0_0_currentColor] dark:bg-black/25">
+                    <Icon className="size-5" />
                   </span>
-                  <span className="min-w-0">
-                    <strong className="block text-sm font-black">{layer.name}</strong>
-                    <span className="text-xs opacity-70">
-                      {layer.stats.files} files · {layer.items.length} roots
-                    </span>
-                  </span>
-                  <span className="ms-auto rounded-full border border-current/30 bg-white/50 px-2 py-1 text-[10px] font-black dark:bg-black/20">
-                    {String(index + 1).padStart(2, "0")}
+                  <span>
+                    <strong className="block text-sm font-black">{label}</strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>
                   </span>
                 </button>
-              );
-            })}
-          </div>
-          {selected && (
-            <div className={`rounded-[1.5rem] border-2 p-4 ${getLayerStyle(selectedIndex).panel}`}>
-              <div className="flex items-start justify-between gap-3">
+              ))}
+            </div>
+
+            <figure className="rounded-[1.75rem] border-2 border-dashed bg-muted/20 p-4 md:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-black text-muted-foreground">You are here</p>
-                  <h3 className="mt-1 text-2xl font-black tracking-tight">{selected.name}</h3>
+                  <p className="text-xs font-black uppercase tracking-[0.16em]">Figure 01 · {activeTour.label}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{activeTour.detail}</p>
                 </div>
-                <span className="rounded-full border-2 bg-background px-3 py-1 text-xs font-black">
-                  {selected.items.length} roots
+                <span className="rounded-full border bg-background px-3 py-1 text-[11px] font-bold text-muted-foreground">
+                  Structure inference, not a runtime trace
                 </span>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">{selected.description}</p>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {selected.items.map((item) => (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => onOpenPath(item.path, item.type)}
-                    className="group flex items-center gap-3 rounded-xl border-2 bg-background/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-[3px_3px_0_0_currentColor]"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl border bg-muted/40 transition group-hover:rotate-6">
-                      {item.type === "tree" ? (
-                        <Folder className="size-5 fill-amber-300 text-amber-600" />
-                      ) : (
-                        <FileCode2 className="size-5 text-sky-500" />
+              <ol className="flex min-w-max items-center gap-2 overflow-x-auto pb-3">
+                {visibleLayers.map((layer, flowIndex) => {
+                  const architectureIndex = architecture.indexOf(layer);
+                  const style = getLayerStyle(architectureIndex);
+                  return (
+                    <li key={layer.name} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectLayer(architectureIndex)}
+                        aria-pressed={selectedIndex === architectureIndex}
+                        className={`group min-w-44 rounded-[1.5rem] border-2 p-4 text-left transition hover:-translate-y-1 hover:shadow-[4px_4px_0_0_currentColor] aria-pressed:-rotate-2 aria-pressed:shadow-[5px_5px_0_0_currentColor] ${style.node}`}
+                      >
+                        <span className="flex items-center justify-between gap-3">
+                          <span className={`grid size-10 place-items-center rounded-full border-2 ${style.orb}`}>
+                            {flowIndex + 1}
+                          </span>
+                          <span className="text-[10px] font-black uppercase tracking-wider">
+                            {layer.items.length} roots
+                          </span>
+                        </span>
+                        <strong className="mt-4 block text-lg font-black">{layer.name}</strong>
+                        <span className="mt-1 block text-xs opacity-70">{layer.stats.files} files mapped</span>
+                      </button>
+                      {flowIndex < visibleLayers.length - 1 && (
+                        <ArrowRight className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
                       )}
-                    </span>
-                    <span className="min-w-0">
-                      <strong className="block truncate text-sm">{item.name}</strong>
-                      <span className="text-xs text-muted-foreground">
-                        {item.files} files · {formatBytes(item.bytes)}
-                      </span>
-                    </span>
-                  </button>
-                ))}
+                    </li>
+                  );
+                })}
+              </ol>
+              <figcaption className="mt-2 text-xs text-muted-foreground">
+                Select a stop to reveal the paths behind the inference. Arrows are a guided reading order, not a claimed
+                dependency.
+              </figcaption>
+            </figure>
+
+            {selected && (
+              <div
+                className={`grid gap-5 rounded-[1.75rem] border-2 p-4 md:grid-cols-[0.7fr_1.3fr] md:p-5 ${getLayerStyle(selectedIndex).panel}`}
+              >
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.16em]">Selected neighbourhood</p>
+                  <h3 className="mt-2 text-3xl font-black tracking-tight">{selected.name}</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{selected.description}</p>
+                  <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl border-2 bg-background/80 p-2">
+                      <dt className="text-[10px] font-black uppercase">Roots</dt>
+                      <dd className="text-xl font-black">{selected.items.length}</dd>
+                    </div>
+                    <div className="rounded-xl border-2 bg-background/80 p-2">
+                      <dt className="text-[10px] font-black uppercase">Files</dt>
+                      <dd className="text-xl font-black">{selected.stats.files}</dd>
+                    </div>
+                    <div className="rounded-xl border-2 bg-background/80 p-2">
+                      <dt className="text-[10px] font-black uppercase">Size</dt>
+                      <dd className="text-sm font-black">{formatBytes(selected.stats.bytes)}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div>
+                  <p className="mb-3 text-xs font-black uppercase tracking-[0.16em]">Evidence paths · click to open</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {selected.items.map((item) => (
+                      <button
+                        key={item.path}
+                        type="button"
+                        onClick={() => onOpenPath(item.path, item.type)}
+                        className="group flex items-center gap-3 rounded-xl border-2 bg-background/90 p-3 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-[3px_3px_0_0_currentColor]"
+                      >
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border bg-muted/40 transition group-hover:rotate-6">
+                          {item.type === "tree" ? (
+                            <Folder className="size-5 fill-amber-300 text-amber-600" />
+                          ) : (
+                            <FileCode2 className="size-5 text-sky-500" />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <strong className="block truncate text-sm">{item.name}</strong>
+                          <span className="text-xs text-muted-foreground">
+                            {item.files} files · {formatBytes(item.bytes)}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <p className="rounded-[1.5rem] border-2 border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">
-          No tree data is available for this branch
-        </p>
-      )}
+            )}
+
+            {treeTruncated && (
+              <p className="rounded-xl border-2 border-amber-400 bg-amber-100 p-3 text-xs font-bold text-amber-950 dark:bg-amber-950/50 dark:text-amber-100">
+                GitHub returned a partial tree for this large repository, so this chapter maps only the available paths.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="rounded-[1.5rem] border-2 border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+            No tree data is available for this branch
+          </p>
+        )}
+      </div>
     </section>
   );
 }
