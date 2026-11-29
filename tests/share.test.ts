@@ -153,6 +153,7 @@ test("App shares authorize admins without storing credentials and isolate reposi
     const responses = await Promise.all([request(`${proxy}/repos/keys/demo`), request(`${proxy}/repos/keys/demo`)]);
     assert.ok(responses.every((response) => response.status === 200));
     assert.equal(issued, 1);
+    assert.equal((await request(`${proxy}/repos/keys/demo/languages`)).status, 200);
     const image = await request(`${proxy}/repos/keys/demo/contents/image.png?raw=1&ref=main`);
     assert.equal(image.headers.get("content-type"), "image/png");
     assert.equal(image.headers.get("cache-control"), "no-store");

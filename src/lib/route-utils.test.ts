@@ -21,6 +21,9 @@ describe("parseRepoPath", () => {
 
     const commitsResult = parseRepoPath("owner/repo/commits");
     expect(commitsResult?.viewType).toBe("commits");
+
+    const insightsResult = parseRepoPath("owner/repo/insights");
+    expect(insightsResult?.viewType).toBe("insights");
   });
 
   it("should parse with branch", () => {

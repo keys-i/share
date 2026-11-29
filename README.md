@@ -10,9 +10,11 @@ Share private GitHub repositories with a read-only link. Recipients need no GitH
 2. Sign in as a repository administrator and create a link.
 3. Send the link. It expires after seven days.
 
-Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the form. This does not create a share or grant access. Public repositories can be browsed at `/<owner>/<repo>/tree`.
+Replace `github.com` with `share.keysi.dev` in a repository URL to prefill the form. This does not create a share or grant access. Public repositories can be browsed at `/<owner>/<repo>/tree`; interactive architecture, activity cards, language analysis and a README summary are available at `/<owner>/<repo>/insights/<branch>`.
 
 Anyone holding a share link can read all branches and history. Removing the repository from the App installation stops further access; downloaded content cannot be recalled. Private clone and ZIP downloads still require the recipient's own GitHub access.
+
+Interactive Scalar API documentation is served from [share.keysi.dev/api](https://share.keysi.dev/api/), on the same origin as the application.
 
 ## Local development
 

@@ -1,4 +1,4 @@
-export type ViewType = "tree" | "blob" | "commits";
+export type ViewType = "tree" | "blob" | "commits" | "insights";
 
 export interface ParsedRepoPath {
   owner: string;
@@ -21,7 +21,7 @@ export function parseRepoPath(splatPath: string): ParsedRepoPath | null {
   }
 
   const [owner, repo, viewType, ...rest] = segments;
-  const validViewTypes: ViewType[] = ["tree", "blob", "commits"];
+  const validViewTypes: ViewType[] = ["tree", "blob", "commits", "insights"];
 
   if (viewType && !validViewTypes.includes(viewType as ViewType)) {
     return null;

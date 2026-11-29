@@ -228,7 +228,9 @@ async function proxy(request: Request, url: URL, owner: string, id: string, rawP
   if (
     path !== "/rate_limit" &&
     (path.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase() ||
-      !/^(?:|\/branches|\/contributors|\/git\/trees\/.+|\/contents(?:\/.*)?|\/commits(?:\/[^/]+)?)$/.test(suffix))
+      !/^(?:|\/branches|\/contributors|\/languages|\/git\/trees\/.+|\/contents(?:\/.*)?|\/commits(?:\/[^/]+)?)$/.test(
+        suffix,
+      ))
   )
     fail(403, "This link only grants read access to its repository");
   const query = new URLSearchParams();

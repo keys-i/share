@@ -170,6 +170,27 @@ export async function getRepoInfo(owner: string, repo: string, token: string): P
 }
 
 /**
+ * Fetch byte counts for each language detected by GitHub
+ */
+export async function getLanguages(owner: string, repo: string, token: string): Promise<Record<string, number>> {
+  const octokit = createGitHubClient(token);
+  try {
+    const result = await octokit.request("GET /repos/{owner}/{repo}/languages", {
+      owner,
+      repo,
+      headers: GITHUB_API_HEADERS,
+      request: { signal: AbortSignal.timeout(5000) },
+    });
+    notifyRateLimitHeaders(extractRateLimitHeaders(result.headers), token);
+    return result.data as Record<string, number>;
+  } catch (error) {
+    console.error("Failed to fetch repository languages:", error);
+    checkRateLimitError(error);
+    throw error;
+  }
+}
+
+/**
  * Fetch contributors from GitHub API
  */
 export async function getContributors(owner: string, repo: string, token: string): Promise<ContributorsResult> {
@@ -325,43 +346,15 @@ export async function getDirectoryTree(
 }
 
 /**
- * Fetch repository tree from GitHub API
+ * Fetch a recursive repository tree in one request and report GitHub truncation
  */
-export async function getRepoTree(owner: string, repo: string, branch: string, token: string): Promise<TreeNode[]> {
+export async function getRepoTree(
+  owner: string,
+  repo: string,
+  branch: string,
+  token: string,
+): Promise<{ tree: TreeNode[]; truncated: boolean }> {
   const octokit = createGitHubClient(token);
-
-  const fetchTreeLevel = async (treeSha: string): Promise<TreeItem[]> => {
-    const result = await octokit.request("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", {
-      owner,
-      repo,
-      tree_sha: treeSha,
-      headers: GITHUB_API_HEADERS,
-    });
-    return result.data.tree as TreeItem[];
-  };
-
-  const traverseTreeManually = async (treeSha: string): Promise<TreeNode[]> => {
-    const items = await fetchTreeLevel(treeSha);
-    const nodes: TreeNode[] = [];
-
-    for (const item of items) {
-      const node: TreeNode = {
-        path: item.path,
-        name: item.path,
-        type: item.type,
-        sha: item.sha,
-        size: item.size,
-      };
-
-      if (item.type === "tree") {
-        node.children = await traverseTreeManually(item.sha);
-      }
-
-      nodes.push(node);
-    }
-
-    return nodes;
-  };
 
   const buildNestedTree = (flatTree: TreeItem[]): TreeNode[] => {
     const root: TreeNode[] = [];
@@ -418,11 +411,13 @@ export async function getRepoTree(owner: string, repo: string, branch: string, t
     notifyRateLimitHeaders(rateLimitHeaders, token);
 
     if (result.data.truncated) {
-      console.warn("Tree was truncated due to size limits. Falling back to manual traversal.");
-      return await traverseTreeManually(branch);
+      console.warn("GitHub truncated the recursive tree because the repository exceeds its response limit");
     }
 
-    return buildNestedTree(result.data.tree as TreeItem[]);
+    return {
+      tree: buildNestedTree(result.data.tree as TreeItem[]),
+      truncated: Boolean(result.data.truncated),
+    };
   } catch (error) {
     console.error("Failed to fetch repo tree:", error);
     checkRateLimitError(error);

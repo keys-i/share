@@ -60,6 +60,25 @@ it("opens a directory's file before its folder has loaded in the sidebar", async
   }
 });
 
+it("shows repository insights and returns to the file browser", async () => {
+  const router = getRouter();
+  router.update({
+    context: router.options.context,
+    defaultPendingMinMs: 0,
+    history: createMemoryHistory({ initialEntries: ["/test-owner/test-repo/insights/main"] }),
+  });
+  const { unmount } = render(<RouterProvider router={router} />, { container: document });
+  try {
+    expect(await screen.findByRole("heading", { name: "Interactive architecture" })).toBeVisible();
+    expect(screen.getByText("TypeScript")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Files" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));
+  } finally {
+    unmount();
+    router.options.context.queryClient.clear();
+  }
+});
+
 it("shows a rate-limit message without requiring access for a public repository", async () => {
   server.use(rateLimitHandler);
   const router = getRouter();

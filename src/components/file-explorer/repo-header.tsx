@@ -2,11 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import {
   BookOpen,
+  ChartNoAxesCombined,
   Check,
   Copy,
   Download,
   ExternalLink,
   Eye,
+  Files,
   GitBranch,
   GitFork,
   Globe,
@@ -42,6 +44,8 @@ interface RepoHeaderProps {
   branchCount?: number;
   accessToken?: string;
   onShowBranches?: () => void;
+  showingInsights?: boolean;
+  onToggleInsights?: () => void;
   className?: string;
 }
 
@@ -137,6 +141,8 @@ export function RepoHeader({
   branchCount,
   accessToken,
   onShowBranches,
+  showingInsights,
+  onToggleInsights,
   className,
 }: RepoHeaderProps) {
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -287,6 +293,17 @@ export function RepoHeader({
                 <span>Readme</span>
               </Button>
             </Link>
+
+            {onToggleInsights && (
+              <Button
+                variant={showingInsights ? "default" : "outline"}
+                className="flex items-center gap-1.5 rounded-md px-2.5 py-1"
+                onClick={onToggleInsights}
+              >
+                {showingInsights ? <Files className="size-4" /> : <ChartNoAxesCombined className="size-4" />}
+                <span>{showingInsights ? "Files" : "Insights"}</span>
+              </Button>
+            )}
 
             {/* Stars */}
             {repo.stars !== undefined && (

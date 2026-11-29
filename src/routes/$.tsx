@@ -9,6 +9,7 @@ import { LandingPage } from "@/components/landing-page";
 import { RepoAccessDialog } from "@/components/repo-access-dialog";
 import { RepoErrorBoundary } from "@/components/repo-error-boundary";
 import { RepoPending } from "@/components/repo-pending";
+import { RepositoryInsights } from "@/components/repository-insights";
 import { Button } from "@/components/ui/button";
 import { CACHE_FIVE_MINUTES, CACHE_TEN_MINUTES } from "@/lib/constants";
 import {
@@ -18,7 +19,9 @@ import {
   getDirectoryContentDirect,
   getDirectoryTree,
   getFileContent,
+  getLanguages,
   getRepoInfo,
+  getRepoTree,
   getTotalCommitCount,
 } from "@/lib/github";
 import { RateLimitError } from "@/lib/github/api";
@@ -112,6 +115,7 @@ function RepositoryBrowser() {
   // Determine if we're showing a file or directory based on viewType
   const isFileView = viewType === "blob";
   const isCommitsView = viewType === "commits";
+  const isInsightsView = viewType === "insights";
 
   const [historyPage, setHistoryPage] = React.useState<number>(1);
   const [mobileExplorerOpen, setMobileExplorerOpen] = React.useState<boolean>(false);
@@ -119,7 +123,7 @@ function RepositoryBrowser() {
 
   // Navigation helper to update URL
   const navigateTo = React.useCallback(
-    (newViewType: "tree" | "blob" | "commits", newBranch: string, newPath: string) => {
+    (newViewType: "tree" | "blob" | "commits" | "insights", newBranch: string, newPath: string) => {
       const splatPath = newPath
         ? `${routePath}/${newViewType}/${newBranch}/${newPath}`
         : `${routePath}/${newViewType}/${newBranch}`;
@@ -142,7 +146,7 @@ function RepositoryBrowser() {
       // currentBranch is guaranteed to be defined when enabled=true
       return getDirectoryTree(owner, repo, currentBranch as string, "", githubToken);
     },
-    enabled: Boolean(owner && repo && currentBranch && repoInfo),
+    enabled: Boolean(!isInsightsView && owner && repo && currentBranch && repoInfo),
     staleTime: CACHE_FIVE_MINUTES,
     retry: false,
   });
@@ -290,7 +294,7 @@ function RepositoryBrowser() {
   } = useQuery({
     queryKey: ["getDirectoryContentDirect", owner, repo, currentPath, currentBranch, githubToken],
     queryFn: () => getDirectoryContentDirect(owner, repo, currentPath, currentBranch as string, githubToken),
-    enabled: Boolean(!isFileView && !isCommitsView && owner && repo && currentBranch && repoInfo),
+    enabled: Boolean(viewType === "tree" && owner && repo && currentBranch && repoInfo),
     retry: false,
   });
 
@@ -318,6 +322,34 @@ function RepositoryBrowser() {
     queryKey: ["getCommitHistory", owner, repo, currentPath, currentBranch, historyPage, githubToken],
     queryFn: () => getCommitHistory(owner, repo, currentPath, currentBranch as string, historyPage, 30, githubToken),
     enabled: Boolean(isCommitsView && currentBranch && owner && repo && repoInfo),
+  });
+
+  const {
+    data: insightsTree,
+    isLoading: isInsightsTreeLoading,
+    error: insightsTreeError,
+  } = useQuery({
+    queryKey: ["getRepoTree", owner, repo, currentBranch, githubToken],
+    queryFn: () => getRepoTree(owner, repo, currentBranch as string, githubToken),
+    enabled: Boolean(isInsightsView && currentBranch && owner && repo && repoInfo),
+    staleTime: CACHE_TEN_MINUTES,
+    retry: false,
+  });
+
+  const { data: insightsLanguages = {} } = useQuery({
+    queryKey: ["getLanguages", owner, repo, githubToken],
+    queryFn: () => getLanguages(owner, repo, githubToken),
+    enabled: Boolean(isInsightsView && owner && repo && repoInfo),
+    staleTime: CACHE_TEN_MINUTES,
+    retry: false,
+  });
+
+  const { data: insightsActivity, isLoading: isInsightsActivityLoading } = useQuery({
+    queryKey: ["getRepositoryActivity", owner, repo, currentBranch, githubToken],
+    queryFn: () => getCommitHistory(owner, repo, "", currentBranch as string, 1, 100, githubToken),
+    enabled: Boolean(isInsightsView && currentBranch && owner && repo && repoInfo),
+    staleTime: CACHE_FIVE_MINUTES,
+    retry: false,
   });
 
   // Handle branch change - navigate to tree view of root with new branch
@@ -394,6 +426,19 @@ function RepositoryBrowser() {
     [navigateTo, currentBranch],
   );
 
+  const handleToggleInsights = React.useCallback(() => {
+    if (!currentBranch) return;
+    navigateTo(isInsightsView ? "tree" : "insights", currentBranch, "");
+  }, [currentBranch, isInsightsView, navigateTo]);
+
+  const handleInsightPath = React.useCallback(
+    (path: string, type: TreeNode["type"]) => {
+      if (!currentBranch) return;
+      navigateTo(type === "blob" ? "blob" : "tree", currentBranch, path);
+    },
+    [currentBranch, navigateTo],
+  );
+
   // Close mobile explorer when a file is selected
   const handleMobileFileSelect = React.useCallback(
     (node: TreeNode) => {
@@ -428,6 +473,7 @@ function RepositoryBrowser() {
     isRateLimitErr(branchesError as Error | null) ||
     isRateLimitErr(fileError as Error | null) ||
     isRateLimitErr(directoryError as Error | null) ||
+    isRateLimitErr(insightsTreeError as Error | null) ||
     hasTreeMutationRateLimitError;
 
   // Show loading state while fetching initial data for unauthenticated users
@@ -545,6 +591,8 @@ function RepositoryBrowser() {
           branchCount={branchesData?.length}
           accessToken={githubToken}
           onShowBranches={() => setShowBranches(true)}
+          showingInsights={isInsightsView}
+          onToggleInsights={handleToggleInsights}
         />
       )}
 
@@ -557,94 +605,106 @@ function RepositoryBrowser() {
         </div>
       )}
 
-      {/* Main content area */}
-      <div className="flex gap-2 lg:gap-4 p-2 lg:p-4">
-        {/* Mobile File Explorer Overlay */}
-        {mobileExplorerOpen && (
-          <>
-            <Button
-              type="button"
-              className="h-auto fixed inset-0 z-40 bg-muted/50 hover:bg-muted/50 lg:hidden cursor-default"
-              onClick={() => setMobileExplorerOpen(false)}
-              aria-label="Close file explorer"
-            />
-            <div className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] lg:hidden shadow-xl animate-in slide-in-from-left duration-200">
-              <div className="relative h-full">
-                <Button
-                  variant={"ghost"}
-                  onClick={() => setMobileExplorerOpen(false)}
-                  className="absolute top-2 right-2 z-10 p-1.5 rounded-md bg-background/80"
-                  aria-label="Close file explorer"
-                >
-                  <X className="size-4" />
-                </Button>
-                <FileExplorer
-                  tree={treeData ?? []}
-                  title="Files"
-                  branch={currentBranch}
-                  branches={branchNames}
-                  showBranches={showBranches}
-                  onBranchChange={handleBranchChange}
-                  onFileSelect={handleMobileFileSelect}
-                  onShowBranchesChange={setShowBranches}
-                  onLoadChildren={handleLoadChildren}
-                  onHover={handleHover}
-                  loadingPaths={loadingPaths}
-                  errorPaths={errorPaths}
-                  className="h-full"
-                />
+      {isInsightsView && repoInfo ? (
+        <RepositoryInsights
+          repo={repoInfo}
+          tree={insightsTree?.tree ?? []}
+          treeTruncated={insightsTree?.truncated ?? false}
+          languages={insightsLanguages}
+          contributors={contributorsData?.contributors ?? []}
+          totalContributors={contributorsData?.totalCount ?? 0}
+          branchCount={branchesData?.length ?? 0}
+          totalCommits={totalCommitCount ?? 0}
+          recentCommits={insightsActivity?.commits ?? []}
+          isLoading={isInsightsTreeLoading || isInsightsActivityLoading}
+          onOpenPath={handleInsightPath}
+        />
+      ) : (
+        <div className="flex gap-2 p-2 lg:gap-4 lg:p-4">
+          {mobileExplorerOpen && (
+            <>
+              <Button
+                type="button"
+                className="fixed inset-0 z-40 h-auto cursor-default bg-muted/50 hover:bg-muted/50 lg:hidden"
+                onClick={() => setMobileExplorerOpen(false)}
+                aria-label="Close file explorer"
+              />
+              <div className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] shadow-xl animate-in slide-in-from-left duration-200 lg:hidden">
+                <div className="relative h-full">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setMobileExplorerOpen(false)}
+                    className="absolute right-2 top-2 z-10 rounded-md bg-background/80 p-1.5"
+                    aria-label="Close file explorer"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                  <FileExplorer
+                    tree={treeData ?? []}
+                    title="Files"
+                    branch={currentBranch}
+                    branches={branchNames}
+                    showBranches={showBranches}
+                    onBranchChange={handleBranchChange}
+                    onFileSelect={handleMobileFileSelect}
+                    onShowBranchesChange={setShowBranches}
+                    onLoadChildren={handleLoadChildren}
+                    onHover={handleHover}
+                    loadingPaths={loadingPaths}
+                    errorPaths={errorPaths}
+                    className="h-full"
+                  />
+                </div>
               </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
 
-        {/* Desktop File Explorer */}
-        <div className="hidden lg:block sticky top-4 h-[calc(100vh-2rem)] shrink-0">
-          <FileExplorer
-            tree={treeData ?? []}
-            isTreeLoading={isTreeLoading}
-            loadingPaths={loadingPaths}
-            errorPaths={errorPaths}
-            title="Files"
+          <div className="sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 lg:block">
+            <FileExplorer
+              tree={treeData ?? []}
+              isTreeLoading={isTreeLoading}
+              loadingPaths={loadingPaths}
+              errorPaths={errorPaths}
+              title="Files"
+              branch={currentBranch}
+              branches={branchNames}
+              showBranches={showBranches}
+              onBranchChange={handleBranchChange}
+              onFileSelect={handleFileSelect}
+              onShowBranchesChange={setShowBranches}
+              onLoadChildren={handleLoadChildren}
+              onHover={handleHover}
+              className="h-full w-80"
+            />
+          </div>
+
+          <FileViewer
+            file={fileData?.content ?? null}
+            directory={isFileView || isCommitsView ? null : directoryData}
+            commit={fileData?.commit}
+            commitHistory={commitHistoryData}
+            totalCommits={totalCommitCount}
+            owner={owner}
+            repoName={repo}
             branch={currentBranch}
-            branches={branchNames}
-            showBranches={showBranches}
-            onBranchChange={handleBranchChange}
-            onFileSelect={handleFileSelect}
-            onShowBranchesChange={setShowBranches}
-            onLoadChildren={handleLoadChildren}
-            onHover={handleHover}
-            className="w-80 h-full"
+            currentPath={currentPath}
+            historyPage={historyPage}
+            isLoading={isContentLoading}
+            isHistoryLoading={isHistoryLoading}
+            error={fileError?.message ?? null}
+            onNavigate={handleNavigate}
+            onFileSelect={handleFileSelectFromDir}
+            onHover={handleDirectoryHover}
+            onShowHistory={handleShowHistory}
+            onCloseHistory={handleCloseHistory}
+            onPrevPage={handlePrevPage}
+            onNextPage={handleNextPage}
+            onToggleMobileExplorer={() => setMobileExplorerOpen(true)}
+            showHistory={isCommitsView}
+            className="min-w-0 flex-1"
           />
         </div>
-
-        {/* File Viewer */}
-        <FileViewer
-          file={fileData?.content ?? null}
-          directory={isFileView || isCommitsView ? null : directoryData}
-          commit={fileData?.commit}
-          commitHistory={commitHistoryData}
-          totalCommits={totalCommitCount}
-          owner={owner}
-          repoName={repo}
-          branch={currentBranch}
-          currentPath={currentPath}
-          historyPage={historyPage}
-          isLoading={isContentLoading}
-          isHistoryLoading={isHistoryLoading}
-          error={fileError?.message ?? null}
-          onNavigate={handleNavigate}
-          onFileSelect={handleFileSelectFromDir}
-          onHover={handleDirectoryHover}
-          onShowHistory={handleShowHistory}
-          onCloseHistory={handleCloseHistory}
-          onPrevPage={handlePrevPage}
-          onNextPage={handleNextPage}
-          onToggleMobileExplorer={() => setMobileExplorerOpen(true)}
-          showHistory={isCommitsView}
-          className="flex-1 min-w-0"
-        />
-      </div>
+      )}
     </div>
   );
 }

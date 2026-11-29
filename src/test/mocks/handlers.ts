@@ -115,6 +115,10 @@ export const handlers = [
     return HttpResponse.json(mockTree);
   }),
 
+  // Get language byte counts
+  http.get("https://api.github.com/repos/:owner/:repo/languages", () => {
+    return HttpResponse.json({ TypeScript: 8000, CSS: 2000 });
+  }),
   // Get file content
   http.get("https://api.github.com/repos/:owner/:repo/contents/:path*", ({ params }) => {
     // :path* returns an array of path segments

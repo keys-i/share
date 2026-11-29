@@ -6,6 +6,7 @@ export {
   getDirectoryContentDirect,
   getDirectoryTree,
   getFileContent,
+  getLanguages,
   getRepoInfo,
   getRepoTree,
   getTotalCommitCount,
