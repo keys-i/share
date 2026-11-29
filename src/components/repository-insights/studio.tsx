@@ -1,5 +1,5 @@
 import { Check, Clipboard, Download, FileText } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   type ArchitectureLayer,
@@ -18,6 +18,27 @@ const sectionLabels = {
   activity: "Activity cadence",
 } satisfies Record<keyof Omit<ReadmeOptions, "format">, string>;
 
+const formatChoices: ReadonlyArray<{ value: ReadmeFormat; label: string; detail: string; sample: string[] }> = [
+  {
+    value: "compact",
+    label: "Pocket card",
+    detail: "A small signature for profile READMEs",
+    sample: ["██████", "██  ██"],
+  },
+  {
+    value: "detailed",
+    label: "Field guide",
+    detail: "A readable tour of structure and signals",
+    sample: ["████████", "██████", "████"],
+  },
+  {
+    value: "showcase",
+    label: "Showcase card",
+    detail: "A bold visual block for project pages",
+    sample: ["████████", "█  ◆  █", "████████"],
+  },
+];
+
 export function ReadmeStudio({
   repo,
   architecture,
@@ -35,7 +56,6 @@ export function ReadmeStudio({
   dna: RepositoryDna;
   truncated: boolean;
 }) {
-  const formatId = useId();
   const [format, setFormat] = useState<ReadmeFormat>("detailed");
   const [sections, setSections] = useState({ structure: true, composition: true, activity: true });
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
@@ -68,55 +88,111 @@ export function ReadmeStudio({
   };
 
   return (
-    <section className="rounded-2xl border bg-background p-4 shadow-sm md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <FileText className="size-5" />
-            <h2 className="text-xl font-bold">README studio</h2>
+    <section className="overflow-hidden rounded-[2rem] border-2 bg-violet-50 shadow-[6px_6px_0_0_currentColor] dark:bg-violet-950/20">
+      <div className="border-b-2 bg-violet-200/70 p-4 dark:bg-violet-900/40 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="-rotate-3 rounded-xl border-2 border-violet-600 bg-white p-2 text-violet-700 shadow-[2px_2px_0_0_currentColor] dark:bg-violet-950 dark:text-violet-200">
+                <FileText className="size-5" />
+              </span>
+              <h2 className="text-xl font-black tracking-tight">README studio</h2>
+            </div>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Mix repository signals into a portable README card with no external services or tracking pixels
+            </p>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Build portable repository analysis without external card services or tracking pixels
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => void copy()}>
-            {copyState === "copied" ? <Check /> : <Clipboard />}
-            {copyState === "copied" ? "Copied" : copyState === "error" ? "Copy failed" : "Copy Markdown"}
-          </Button>
-          <Button variant="outline" onClick={download}>
-            <Download /> Download
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="rounded-xl border-2 shadow-[2px_2px_0_0_currentColor]"
+              variant="outline"
+              onClick={() => void copy()}
+            >
+              {copyState === "copied" ? <Check /> : <Clipboard />}
+              {copyState === "copied" ? "Copied" : copyState === "error" ? "Copy failed" : "Copy Markdown"}
+            </Button>
+            <Button
+              className="rounded-xl border-2 shadow-[2px_2px_0_0_currentColor]"
+              variant="outline"
+              onClick={download}
+            >
+              <Download /> Download
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[0.6fr_1.4fr]">
-        <div className="space-y-5 rounded-xl border bg-muted/20 p-4">
-          <label className="block text-sm font-semibold" htmlFor={formatId}>
-            Layout
-          </label>
-          <select
-            id={formatId}
-            value={format}
-            onChange={(event) => setFormat(event.target.value as ReadmeFormat)}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          >
-            <option value="compact">Compact signature</option>
-            <option value="detailed">Detailed analysis</option>
-            <option value="showcase">Showcase card</option>
-          </select>
+      <div className="grid gap-5 p-4 md:p-6 lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="space-y-5">
+          <fieldset>
+            <legend className="mb-3 text-sm font-black">Pick a card shape</legend>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              {formatChoices.map((choice, index) => (
+                <label
+                  key={choice.value}
+                  className={`grid cursor-pointer grid-cols-[76px_1fr] items-center gap-3 rounded-2xl border-2 bg-background p-3 text-left transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_currentColor] ${
+                    format === choice.value
+                      ? "-rotate-1 border-violet-600 bg-violet-100 shadow-[4px_4px_0_0_currentColor] dark:bg-violet-950/60"
+                      : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="readme-format"
+                    value={choice.value}
+                    checked={format === choice.value}
+                    onChange={() => setFormat(choice.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`grid min-h-16 place-content-center rounded-xl border-2 font-mono text-[9px] leading-3 ${
+                      index === 0
+                        ? "border-sky-400 bg-sky-100 text-sky-700"
+                        : index === 1
+                          ? "border-amber-400 bg-amber-100 text-amber-700"
+                          : "border-rose-400 bg-rose-100 text-rose-700"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {choice.sample.map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </span>
+                  <span>
+                    <strong className="block text-sm">{choice.label}</strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">{choice.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <fieldset>
-            <legend className="mb-2 text-sm font-semibold">Sections</legend>
-            <div className="space-y-2">
-              {(Object.keys(sectionLabels) as Array<keyof typeof sectionLabels>).map((section) => (
-                <label key={section} className="flex items-center gap-2 text-sm">
+            <legend className="mb-3 text-sm font-black">Choose what goes inside</legend>
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+              {(Object.keys(sectionLabels) as Array<keyof typeof sectionLabels>).map((section, index) => (
+                <label
+                  key={section}
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border-2 bg-background p-3 text-sm font-bold transition hover:-translate-y-0.5"
+                >
                   <input
                     type="checkbox"
                     checked={sections[section]}
                     onChange={(event) => setSections((current) => ({ ...current, [section]: event.target.checked }))}
-                    className="size-4 accent-primary"
+                    className="peer sr-only"
                   />
+                  <span
+                    className={`grid size-7 place-items-center rounded-lg border-2 peer-checked:shadow-[2px_2px_0_0_currentColor] ${
+                      index === 0
+                        ? "border-sky-500 bg-sky-100"
+                        : index === 1
+                          ? "border-emerald-500 bg-emerald-100"
+                          : "border-rose-500 bg-rose-100"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {sections[section] && <Check className="size-4 text-slate-900" />}
+                  </span>
                   {sectionLabels[section]}
                 </label>
               ))}
@@ -124,11 +200,14 @@ export function ReadmeStudio({
           </fieldset>
         </div>
 
-        <div className="min-w-0 overflow-hidden rounded-xl border bg-slate-950 text-slate-100">
-          <div className="border-b border-slate-800 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Generated Markdown
+        <div className="min-w-0 overflow-hidden rounded-[1.5rem] border-2 border-slate-700 bg-slate-950 text-slate-100 shadow-[5px_5px_0_0_#a78bfa]">
+          <div className="flex items-center gap-2 border-b border-slate-700 bg-slate-900 px-4 py-3">
+            <span className="size-2.5 rounded-full bg-rose-400" />
+            <span className="size-2.5 rounded-full bg-amber-300" />
+            <span className="size-2.5 rounded-full bg-emerald-400" />
+            <span className="ms-2 text-xs font-bold text-slate-400">README.md · live preview</span>
           </div>
-          <pre className="max-h-96 overflow-auto whitespace-pre-wrap p-4 text-xs leading-6">{markdown}</pre>
+          <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap p-5 text-xs leading-6">{markdown}</pre>
         </div>
       </div>
     </section>
