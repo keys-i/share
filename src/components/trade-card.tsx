@@ -14,7 +14,11 @@ export type TradeCardData = {
   moves: Array<{ name: string; power: string; detail: string }>;
 };
 
-function Mascot({ accent, glow }: { accent: string; glow: string }) {
+function Mascot({ accent, glow, type }: { accent: string; glow: string; type: string }) {
+  const guardian = type === "guardian";
+  const craft = type === "craft";
+  const momentum = type === "momentum";
+
   return (
     <g transform="translate(116 138)">
       <path
@@ -23,7 +27,37 @@ function Mascot({ accent, glow }: { accent: string; glow: string }) {
         stroke="#111827"
         strokeWidth="7"
       />
-      <path d="m71 54 26-35 20 39 33-31 5 48" fill={accent} stroke="#111827" strokeLinejoin="round" strokeWidth="7" />
+      {guardian ? (
+        <path
+          d="M62 64c7-31 26-49 52-51 28 2 48 20 56 51l-18 18-38-20-37 20Z"
+          fill={accent}
+          stroke="#111827"
+          strokeLinejoin="round"
+          strokeWidth="7"
+        />
+      ) : craft ? (
+        <g>
+          <path
+            d="M93 7h33v13l-7 10 29 43H71l29-43-7-10Z"
+            fill={accent}
+            stroke="#111827"
+            strokeLinejoin="round"
+            strokeWidth="7"
+          />
+          <circle cx="73" cy="18" r="8" fill={accent} stroke="#111827" strokeWidth="5" />
+          <circle cx="151" cy="5" r="6" fill={glow} stroke="#111827" strokeWidth="4" />
+        </g>
+      ) : momentum ? (
+        <path
+          d="m71 66 38-58-2 39 48-25-32 54-29-17Z"
+          fill={accent}
+          stroke="#111827"
+          strokeLinejoin="round"
+          strokeWidth="7"
+        />
+      ) : (
+        <path d="m71 54 26-35 20 39 33-31 5 48" fill={accent} stroke="#111827" strokeLinejoin="round" strokeWidth="7" />
+      )}
       <circle cx="74" cy="101" r="10" fill="#111827" />
       <circle cx="145" cy="101" r="10" fill="#111827" />
       <circle cx="70" cy="97" r="3" fill="white" />
@@ -32,6 +66,31 @@ function Mascot({ accent, glow }: { accent: string; glow: string }) {
       <path d="m41 128-28 13m169-13 27 13" stroke="#111827" strokeLinecap="round" strokeWidth="7" />
       <circle cx="49" cy="120" r="12" fill={accent} opacity="0.7" />
       <circle cx="169" cy="120" r="12" fill={accent} opacity="0.7" />
+      {guardian ? (
+        <path
+          d="m109 140 22 8v18c0 14-9 23-22 29-13-6-22-15-22-29v-18Z"
+          fill={accent}
+          stroke="#111827"
+          strokeLinejoin="round"
+          strokeWidth="5"
+        />
+      ) : craft ? (
+        <path
+          d="M97 145h24v9l14 23c3 6-1 13-8 13H91c-7 0-11-7-8-13l14-23Z"
+          fill={accent}
+          stroke="#111827"
+          strokeLinejoin="round"
+          strokeWidth="5"
+        />
+      ) : momentum ? (
+        <path
+          d="m113 139-19 29h16l-9 26 26-35h-17Z"
+          fill={accent}
+          stroke="#111827"
+          strokeLinejoin="round"
+          strokeWidth="5"
+        />
+      ) : null}
     </g>
   );
 }
@@ -135,7 +194,7 @@ export function TradeCard({ data, svgRef }: { data: TradeCardData; svgRef?: Ref<
       <path d="M40 250c94-61 203-56 360 13v61H40Z" fill={data.accent} opacity="0.34" />
       <circle cx="85" cy="171" r="32" fill="white" opacity="0.45" />
       <circle cx="355" cy="172" r="49" fill="white" opacity="0.3" />
-      <Mascot accent={data.accent} glow={data.glow} />
+      <Mascot accent={data.accent} glow={data.glow} type={data.type} />
       <text
         x="220"
         y="315"
