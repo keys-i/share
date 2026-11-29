@@ -25,7 +25,7 @@ export function ArchitecturePanel({
   onOpenPath: (path: string, type: TreeNode["type"]) => void;
 }) {
   const titleId = useId();
-  const [mode, setMode] = useState<(typeof diagramModes)[number]["id"]>("system");
+  const [mode, setMode] = useState<(typeof diagramModes)[number]["id"]>("layers");
   const [selectedPath, setSelectedPath] = useState<string>();
   const firstItem = map.zones[0]?.items[0];
   const activePath =
@@ -70,7 +70,7 @@ export function ArchitecturePanel({
       <div className="p-4 md:p-6">
         {isLoading ? (
           <div className="grid min-h-80 place-items-center rounded-2xl border-2 border-dashed bg-sky-50 font-bold text-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
-            Mapping modules…
+            Building layers…
           </div>
         ) : map.zones.length ? (
           <div className="space-y-5">

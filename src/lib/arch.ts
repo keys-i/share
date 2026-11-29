@@ -27,7 +27,7 @@ export type SystemMap = {
 const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegExp[] }> = [
   {
     id: "entry",
-    label: "Experience & entry",
+    label: "Interface layer",
     purpose: "User-facing surfaces and likely execution entry points",
     question: "Where does work enter the system?",
     checks: [
@@ -42,7 +42,7 @@ const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegE
   },
   {
     id: "core",
-    label: "Product logic",
+    label: "Application layer",
     purpose: "Shared rules, features and reusable application behaviour",
     question: "Where do product rules live?",
     checks: [
@@ -54,7 +54,7 @@ const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegE
   },
   {
     id: "data",
-    label: "Data & trust",
+    label: "Data and integration layer",
     purpose: "External APIs, identity, persistence and state transitions",
     question: "Where does trust or state change?",
     checks: [
@@ -68,7 +68,7 @@ const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegE
   },
   {
     id: "quality",
-    label: "Verification",
+    label: "Verification layer",
     purpose: "Tests, fixtures and executable quality boundaries",
     question: "What proves a change is safe?",
     checks: [
@@ -80,7 +80,7 @@ const zoneDefinitions: ReadonlyArray<Omit<SystemZone, "items"> & { matches: RegE
   },
   {
     id: "delivery",
-    label: "Build & release",
+    label: "Delivery layer",
     purpose: "Build tooling, automation, infrastructure and production delivery",
     question: "How does code reach production?",
     checks: [

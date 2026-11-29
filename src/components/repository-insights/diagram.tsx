@@ -1,85 +1,187 @@
 import { useId } from "react";
 import type { SystemMap, SystemZoneId } from "@/lib/arch";
 
-type DiagramMode = "system" | "runtime" | "delivery";
-type Point = { x: number; y: number; width: number; height: number; colour: string };
-type Edge = readonly [SystemZoneId, SystemZoneId, number];
+type DiagramMode = "layers" | "runtime" | "delivery";
+type LayerStyle = { colour: string; number: string };
+type NodeKind = "interface" | "service" | "component" | "database" | "gateway" | "test" | "pipeline" | "package";
+
+function nodeKind(path: string, zone: SystemZoneId): NodeKind {
+  const value = path.toLowerCase();
+  if (zone === "quality" || /(^|[/.-])(test|tests|spec|e2e|fixture)/.test(value)) return "test";
+  if (zone === "delivery" || /(^|[/.-])(workflow|deploy|release|ci)([/.-]|$)/.test(value)) return "pipeline";
+  if (/(^|[/.-])(db|database|schema|migration|storage|model)([/.-]|$)/.test(value)) return "database";
+  if (/(^|[/.-])(auth|oauth|adapter|integration|client)([/.-]|$)/.test(value)) return "gateway";
+  if (/(^|[/.-])(api|server|service|worker|handler)([/.-]|$)/.test(value)) return "service";
+  if (zone === "entry" || /(^|[/.-])(app|page|route|ui|view|component)([/.-]|$)/.test(value)) return "interface";
+  if (zone === "core" || /(^|[/.-])(core|domain|feature|lib)([/.-]|$)/.test(value)) return "component";
+  if (zone === "data") return "database";
+  return "package";
+}
+
+function SemanticNode({
+  x,
+  y,
+  width,
+  path,
+  kind,
+  colour,
+  selected,
+  weight,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  path: string;
+  kind: NodeKind;
+  colour: string;
+  selected: boolean;
+  weight: number;
+}) {
+  const fill = selected ? colour : "#1e293b";
+  const stroke = selected ? "#fff" : colour;
+  const ink = selected ? "#0f172a" : "#f8fafc";
+  const meter = Math.max(8, (width - 48) * weight);
+  const shape = (() => {
+    if (kind === "service") {
+      return (
+        <path
+          d={`M${x + 9} ${y}H${x + width - 9}L${x + width} ${y + 9}V${y + 29}L${x + width - 9} ${y + 38}H${x + 9}L${x} ${y + 29}V${y + 9}Z`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={selected ? 3 : 1.5}
+        />
+      );
+    }
+    if (kind === "database") {
+      return (
+        <>
+          <path
+            d={`M${x} ${y + 8}C${x} ${y - 3} ${x + width} ${y - 3} ${x + width} ${y + 8}V${y + 30}C${x + width} ${y + 41} ${x} ${y + 41} ${x} ${y + 30}Z`}
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={selected ? 3 : 1.5}
+          />
+          <path
+            d={`M${x} ${y + 8}C${x} ${y + 19} ${x + width} ${y + 19} ${x + width} ${y + 8}`}
+            fill="none"
+            stroke={stroke}
+            strokeOpacity="0.72"
+          />
+        </>
+      );
+    }
+    if (kind === "gateway") {
+      return (
+        <path
+          d={`M${x + 17} ${y}H${x + width - 10}L${x + width} ${y + 19}L${x + width - 10} ${y + 38}H${x + 17}L${x} ${y + 19}Z`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={selected ? 3 : 1.5}
+        />
+      );
+    }
+    if (kind === "test") {
+      return (
+        <path
+          d={`M${x + 18} ${y}H${x + width - 8}L${x + width} ${y + 8}V${y + 30}L${x + width - 8} ${y + 38}H${x + 18}L${x} ${y + 19}Z`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={selected ? 3 : 1.5}
+        />
+      );
+    }
+    if (kind === "pipeline") {
+      return (
+        <path
+          d={`M${x} ${y}H${x + width - 18}L${x + width} ${y + 19}L${x + width - 18} ${y + 38}H${x}L${x + 14} ${y + 19}Z`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={selected ? 3 : 1.5}
+        />
+      );
+    }
+    if (kind === "package") {
+      return (
+        <path
+          d={`M${x} ${y + 7}L${x + 10} ${y}H${x + width - 16}L${x + width} ${y + 15}V${y + 38}H${x}Z`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={selected ? 3 : 1.5}
+        />
+      );
+    }
+    return (
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height="38"
+        rx={kind === "interface" ? 7 : 3}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={selected ? 3 : 1.5}
+      />
+    );
+  })();
+
+  return (
+    <g data-node-kind={kind}>
+      {shape}
+      {kind === "interface" && (
+        <>
+          <path d={`M${x} ${y + 9}H${x + width}`} stroke={stroke} />
+          <circle cx={x + 7} cy={y + 5} r="1.5" fill={stroke} />
+          <circle cx={x + 12} cy={y + 5} r="1.5" fill={stroke} />
+        </>
+      )}
+      {kind === "component" && (
+        <>
+          <rect x={x - 3} y={y + 9} width="9" height="7" rx="1" fill={fill} stroke={stroke} />
+          <rect x={x - 3} y={y + 22} width="9" height="7" rx="1" fill={fill} stroke={stroke} />
+        </>
+      )}
+      <text x={x + 16} y={y + 22} fill={ink} fontFamily="ui-monospace, monospace" fontSize="10" fontWeight="800">
+        {shortPath(path)}
+      </text>
+      <rect x={x + 16} y={y + 30} width={meter} height="3" rx="1.5" fill={selected ? "#0f172a" : colour} />
+    </g>
+  );
+}
 
 export const diagramModes: ReadonlyArray<{ id: DiagramMode; label: string }> = [
-  { id: "system", label: "Modules" },
-  { id: "runtime", label: "Runtime flow" },
-  { id: "delivery", label: "Release flow" },
+  { id: "layers", label: "Layers" },
+  { id: "runtime", label: "Runtime" },
+  { id: "delivery", label: "Release" },
 ];
 
-const positions: Record<SystemZoneId, Point> = {
-  delivery: { x: 320, y: 24, width: 560, height: 142, colour: "#fb7185" },
-  entry: { x: 28, y: 218, width: 282, height: 326, colour: "#38bdf8" },
-  core: { x: 360, y: 194, width: 480, height: 374, colour: "#e879f9" },
-  data: { x: 890, y: 218, width: 282, height: 326, colour: "#fbbf24" },
-  quality: { x: 320, y: 618, width: 560, height: 118, colour: "#34d399" },
+const layerOrder: readonly SystemZoneId[] = ["entry", "core", "data", "quality", "delivery"];
+const layerStyles: Record<SystemZoneId, LayerStyle> = {
+  entry: { colour: "#38bdf8", number: "01" },
+  core: { colour: "#e879f9", number: "02" },
+  data: { colour: "#fbbf24", number: "03" },
+  quality: { colour: "#34d399", number: "04" },
+  delivery: { colour: "#fb7185", number: "05" },
 };
 
-const edges: Record<DiagramMode, ReadonlyArray<Edge>> = {
-  system: [
-    ["entry", "core", -28],
-    ["entry", "core", 34],
-    ["core", "data", -28],
-    ["data", "core", 44],
-    ["core", "quality", 24],
-    ["quality", "delivery", -42],
-    ["delivery", "entry", -48],
-    ["delivery", "core", 0],
-    ["delivery", "data", 48],
-  ],
+const flows: Record<Exclude<DiagramMode, "layers">, ReadonlyArray<readonly [SystemZoneId, SystemZoneId]>> = {
   runtime: [
-    ["entry", "core", -40],
-    ["entry", "core", 40],
-    ["core", "data", -40],
-    ["data", "core", 52],
-    ["core", "quality", 16],
+    ["entry", "core"],
+    ["core", "data"],
   ],
   delivery: [
-    ["core", "quality", -18],
-    ["data", "quality", 34],
-    ["quality", "delivery", -54],
-    ["delivery", "entry", -42],
-    ["delivery", "core", 0],
-    ["delivery", "data", 42],
+    ["data", "quality"],
+    ["quality", "delivery"],
   ],
 };
 
-function centre(id: SystemZoneId) {
-  const zone = positions[id];
-  return { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 };
-}
-
-function anchor(from: SystemZoneId, to: SystemZoneId) {
-  const source = positions[from];
-  const start = centre(from);
-  const end = centre(to);
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return { x: dx > 0 ? source.x + source.width : source.x, y: start.y };
-  }
-  return { x: start.x, y: dy > 0 ? source.y + source.height : source.y };
-}
-
-function curve(from: SystemZoneId, to: SystemZoneId, bend: number) {
-  const start = anchor(from, to);
-  const end = anchor(to, from);
-  const midX = (start.x + end.x) / 2;
-  const midY = (start.y + end.y) / 2;
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const length = Math.max(Math.hypot(dx, dy), 1);
-  const controlX = midX - (dy / length) * bend;
-  const controlY = midY + (dx / length) * bend;
-  return `M ${start.x} ${start.y} Q ${controlX} ${controlY} ${end.x} ${end.y}`;
-}
-
 function shortPath(path: string) {
-  return path.length <= 24 ? path : `…${path.slice(-23)}`;
+  return path.length <= 30 ? path : `…${path.slice(-29)}`;
+}
+
+function layerOpacity(id: SystemZoneId, mode: DiagramMode) {
+  if (mode === "layers") return 1;
+  if (mode === "runtime") return id === "entry" || id === "core" || id === "data" ? 1 : 0.32;
+  return id === "data" || id === "quality" || id === "delivery" ? 1 : 0.32;
 }
 
 export function ArchitectureDiagram({
@@ -96,13 +198,17 @@ export function ArchitectureDiagram({
   const id = useId();
   const arrowId = `${id}-arrow`;
   const gridId = `${id}-grid`;
-  const glowId = `${id}-glow`;
-  const visibleZones = new Set(map.zones.map(({ id }) => id));
+  const layers = layerOrder
+    .map((layerId) => map.zones.find(({ id }) => id === layerId))
+    .filter((zone) => zone !== undefined);
+  const layerY = new Map(layers.map((zone, index) => [zone.id, 18 + index * 142]));
+  const activeFlows = mode === "layers" ? [] : flows[mode];
+  const diagramHeight = Math.max(180, layers.length * 142 + 18);
 
   return (
     <div className="overflow-x-auto rounded-2xl border-2 bg-slate-950 p-2 shadow-[5px_5px_0_0_#0f172a] md:p-4">
       <svg
-        viewBox="0 0 1200 760"
+        viewBox={`0 0 1200 ${diagramHeight}`}
         role="img"
         aria-label={`${diagramModes.find(({ id }) => id === mode)?.label} architecture diagram`}
         className="min-w-[780px]"
@@ -110,73 +216,80 @@ export function ArchitectureDiagram({
         <defs>
           <marker
             id={arrowId}
-            markerHeight="10"
+            markerHeight="9"
             markerUnits="userSpaceOnUse"
-            markerWidth="10"
-            orient="auto-start-reverse"
-            refX="9"
-            refY="5"
+            markerWidth="9"
+            orient="auto"
+            refX="8"
+            refY="4.5"
           >
-            <path d="M0 0 10 5 0 10Z" fill="#cbd5e1" />
+            <path d="M0 0 9 4.5 0 9Z" fill="#e2e8f0" />
           </marker>
-          <pattern id={gridId} width="30" height="30" patternUnits="userSpaceOnUse">
-            <path d="M30 0H0V30" fill="none" stroke="#334155" strokeOpacity="0.42" />
+          <pattern id={gridId} width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M28 0H0V28" fill="none" stroke="#334155" strokeOpacity="0.32" />
           </pattern>
-          <filter id={glowId} x="-30%" width="160%" y="-30%" height="160%">
-            <feDropShadow dx="0" dy="0" floodColor="#94a3b8" floodOpacity="0.35" stdDeviation="5" />
-          </filter>
         </defs>
 
-        <rect width="1200" height="760" rx="24" fill="#080d18" />
-        <rect width="1200" height="760" rx="24" fill={`url(#${gridId})`} />
+        <rect width="1200" height={diagramHeight} rx="24" fill="#080d18" />
+        <rect width="1200" height={diagramHeight} rx="24" fill={`url(#${gridId})`} />
 
-        <g fill="none" markerEnd={`url(#${arrowId})`} strokeLinecap="round">
-          {edges[mode]
-            .filter(([from, to]) => visibleZones.has(from) && visibleZones.has(to))
-            .map(([from, to, bend], index) => (
-              <g key={`${from}-${to}-${bend}`}>
-                <path d={curve(from, to, bend)} stroke="#020617" strokeWidth="10" />
-                <path
-                  d={curve(from, to, bend)}
-                  stroke={positions[to].colour}
-                  strokeDasharray={index % 2 ? "5 10" : "12 8"}
-                  strokeOpacity="0.86"
-                  strokeWidth="3"
-                />
-              </g>
-            ))}
-        </g>
-
-        {map.zones.map((zone) => {
-          const box = positions[zone.id];
-          const wide = zone.id === "delivery" || zone.id === "quality";
-          const columns = wide ? 4 : zone.id === "core" ? 2 : 2;
-          const gap = 10;
-          const itemWidth = (box.width - 32 - gap * (columns - 1)) / columns;
-          const itemHeight = wide ? 34 : zone.id === "core" ? 56 : 48;
-          const maxFiles = Math.max(...zone.items.map(({ files }) => files), 1);
+        {activeFlows.map(([from, to]) => {
+          const fromY = layerY.get(from);
+          const toY = layerY.get(to);
+          if (fromY === undefined || toY === undefined) return null;
           return (
-            <g key={zone.id} filter={`url(#${glowId})`}>
-              <rect
-                x={box.x}
-                y={box.y}
-                width={box.width}
-                height={box.height}
-                rx="22"
-                fill="#111827"
-                stroke={box.colour}
+            <g key={`${from}-${to}`}>
+              <line x1="600" y1={fromY + 126} x2="600" y2={toY - 4} stroke="#020617" strokeWidth="10" />
+              <line
+                x1="600"
+                y1={fromY + 126}
+                x2="600"
+                y2={toY - 4}
+                markerEnd={`url(#${arrowId})`}
+                stroke={layerStyles[to].colour}
                 strokeWidth="3"
               />
-              <path
-                d={`M ${box.x + 22} ${box.y + 50} H ${box.x + box.width - 22}`}
-                stroke={box.colour}
-                strokeOpacity="0.45"
+            </g>
+          );
+        })}
+
+        {layers.map((zone, layerIndex) => {
+          const y = layerY.get(zone.id) ?? 18;
+          const style = layerStyles[zone.id];
+          const columns = 4;
+          const gap = 10;
+          const x = 84;
+          const width = 1032;
+          const height = 126;
+          const itemWidth = (width - 188 - gap * (columns - 1)) / columns;
+          const maxFiles = Math.max(...zone.items.map(({ files }) => files), 1);
+          return (
+            <g key={zone.id} opacity={layerOpacity(zone.id, mode)}>
+              <rect
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                rx="18"
+                fill="#111827"
+                stroke={style.colour}
+                strokeWidth="3"
               />
-              <rect x={box.x} y={box.y} width="8" height={box.height} rx="4" fill={box.colour} />
-              <circle cx={box.x + 28} cy={box.y + 27} r="7" fill={box.colour} />
+              <rect x={x} y={y} width="132" height={height} rx="16" fill={style.colour} fillOpacity="0.14" />
+              <path d={`M ${x + 132} ${y} V ${y + height}`} stroke={style.colour} strokeOpacity="0.6" />
               <text
-                x={box.x + 45}
-                y={box.y + 33}
+                x={x + 20}
+                y={y + 34}
+                fill={style.colour}
+                fontFamily="ui-monospace, monospace"
+                fontSize="13"
+                fontWeight="900"
+              >
+                {style.number}
+              </text>
+              <text
+                x={x + 20}
+                y={y + 64}
                 fill="#f8fafc"
                 fontFamily="ui-sans-serif, system-ui"
                 fontSize="17"
@@ -184,39 +297,28 @@ export function ArchitectureDiagram({
               >
                 {zone.label}
               </text>
-              <rect
-                x={box.x + box.width - 54}
-                y={box.y + 15}
-                width="34"
-                height="24"
-                rx="12"
-                fill={box.colour}
-                fillOpacity="0.18"
-                stroke={box.colour}
-              />
               <text
-                x={box.x + box.width - 37}
-                y={box.y + 31}
-                fill={box.colour}
+                x={x + 20}
+                y={y + 91}
+                fill="#94a3b8"
                 fontFamily="ui-monospace, monospace"
                 fontSize="11"
-                fontWeight="900"
-                textAnchor="middle"
+                fontWeight="800"
               >
-                {zone.items.length}
+                {zone.items.length} MODULES
               </text>
 
               {zone.items.map((item, index) => {
                 const column = index % columns;
                 const row = Math.floor(index / columns);
-                const x = box.x + 16 + column * (itemWidth + gap);
-                const y = box.y + 62 + row * (itemHeight + 9);
+                const itemX = x + 150 + column * (itemWidth + gap);
+                const itemY = y + 17 + row * 48;
                 const selected = item.path === selectedPath;
-                const meterWidth = Math.max(8, ((itemWidth - 28) * item.files) / maxFiles);
+                const weight = item.files / maxFiles;
                 return (
                   <a
                     key={item.path}
-                    href={`#architecture-${zone.id}-${index}`}
+                    href={`#architecture-${zone.id}-${layerIndex}-${index}`}
                     aria-label={`Inspect ${item.path}`}
                     onClick={(event) => {
                       event.preventDefault();
@@ -225,35 +327,16 @@ export function ArchitectureDiagram({
                     className="cursor-pointer outline-none"
                   >
                     <title>{item.path}</title>
-                    <rect
-                      x={x}
-                      y={y}
+                    <SemanticNode
+                      x={itemX}
+                      y={itemY}
                       width={itemWidth}
-                      height={itemHeight}
-                      rx="10"
-                      fill={selected ? box.colour : "#1e293b"}
-                      stroke={selected ? "#fff" : "#475569"}
-                      strokeWidth={selected ? 3 : 1.5}
+                      path={item.path}
+                      kind={nodeKind(item.path, zone.id)}
+                      colour={style.colour}
+                      selected={selected}
+                      weight={weight}
                     />
-                    <rect
-                      x={x + 12}
-                      y={y + itemHeight - 9}
-                      width={meterWidth}
-                      height="3"
-                      rx="1.5"
-                      fill={selected ? "#0f172a" : box.colour}
-                      opacity="0.9"
-                    />
-                    <text
-                      x={x + 12}
-                      y={y + (wide ? 21 : 23)}
-                      fill={selected ? "#0f172a" : "#f8fafc"}
-                      fontFamily="ui-monospace, monospace"
-                      fontSize={wide ? "9.5" : "10"}
-                      fontWeight="800"
-                    >
-                      {shortPath(item.path)}
-                    </text>
                   </a>
                 );
               })}
