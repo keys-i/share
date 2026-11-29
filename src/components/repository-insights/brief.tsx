@@ -126,12 +126,10 @@ export function Briefing({
         <div className="relative z-10 p-5 md:p-7">
           <div className="flex items-center gap-2 text-sm font-black">
             <Compass className="size-5" />
-            Repository field guide
+            Repository quest board
             <Sparkles className="size-4 text-rose-600 dark:text-rose-300" aria-hidden="true" />
           </div>
-          <h2 className="mt-3 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
-            Find the risky path before it finds you.
-          </h2>
+          <h2 className="mt-3 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">Find your next move.</h2>
           <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 opacity-80 md:text-base">
             A practical route into the codebase, likely trust boundaries and a prioritised maintainer queue — each
             backed by paths you can open.

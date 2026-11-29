@@ -72,10 +72,10 @@ it("opens every repository insight tool and returns to the file browser", async 
     expect(await screen.findByRole("heading", { name: "Architecture diagram" })).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: /Security/ }));
     expect(screen.getByRole("heading", { name: "Security scan" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Field guide/ }));
-    expect(screen.getByRole("heading", { name: "Find the risky path before it finds you." })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /3D cards/ }));
-    expect(screen.getByRole("heading", { name: "3D repository cards" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Quest log/ }));
+    expect(screen.getByRole("heading", { name: "Find your next move." })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Creature forge/ }));
+    expect(screen.getByRole("heading", { name: "Meet your code creature" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/test-owner/test-repo/tree/main"));
   } finally {
@@ -129,8 +129,8 @@ it("keeps profile tools on account pages instead of repository insights", async 
   try {
     expect(await screen.findByRole("heading", { name: "Test Owner" })).toBeVisible();
     expect(screen.getByRole("tab", { name: /Profile atlas/ })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: /Trading cards/ }));
-    expect(screen.getByRole("heading", { name: "Profile trading cards" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Alter ego/ }));
+    expect(screen.getByRole("heading", { name: "Meet your GitHub alter ego" })).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: /README studio/ }));
     expect(screen.getByRole("heading", { name: "README studio" })).toBeVisible();
   } finally {

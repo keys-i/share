@@ -3,41 +3,50 @@ import { useMemo, useRef, useState } from "react";
 import { Card3D } from "@/components/card-3d";
 import { TradeCard, type TradeCardData } from "@/components/trade-card";
 import { Button } from "@/components/ui/button";
+import { type CardGenome, type CardKind, forgeCard } from "@/lib/card";
 import type { ArchitectureLayer, CompositionAnalysis, RepositoryDna, TreeStats } from "@/lib/repo-insights";
 import type { SecurityAnalysis } from "@/lib/security";
 import type { RepoInfo } from "@/lib/types/github";
 
-type CardKind = "architect" | "guardian" | "alchemist" | "sprinter";
-
-const choices: ReadonlyArray<{ id: CardKind; label: string; detail: string; colour: string }> = [
+const creatures: ReadonlyArray<{
+  id: CardKind;
+  label: string;
+  detail: string;
+  meter: string;
+  serial: string;
+}> = [
   {
     id: "architect",
     label: "The Architect",
-    detail: "Layers, roots and repository shape",
-    colour: "bg-sky-100 border-sky-500",
+    detail: "Builds worlds from layers, roots and repository shape",
+    meter: "bg-sky-500",
+    serial: "ARC",
   },
   {
     id: "guardian",
     label: "The Guardian",
-    detail: "Security posture and control surface",
-    colour: "bg-emerald-100 border-emerald-500",
+    detail: "Tracks trust boundaries, controls and exposed paths",
+    meter: "bg-emerald-500",
+    serial: "SEC",
   },
   {
     id: "alchemist",
     label: "Stack Alchemist",
-    detail: "Language diversity and code balance",
-    colour: "bg-violet-100 border-violet-500",
+    detail: "Fuses language diversity with structural balance",
+    meter: "bg-amber-500",
+    serial: "MIX",
   },
   {
     id: "sprinter",
     label: "The Sprinter",
-    detail: "Sampled activity rhythm and streaks",
-    colour: "bg-rose-100 border-rose-500",
+    detail: "Turns commit rhythm into momentum",
+    meter: "bg-rose-500",
+    serial: "RUN",
   },
 ];
 
 function buildCard({
-  kind,
+  genome,
   repo,
   architecture,
   treeStats,
@@ -46,7 +55,7 @@ function buildCard({
   dna,
   security,
 }: {
-  kind: CardKind;
+  genome: CardGenome;
   repo: RepoInfo;
   architecture: ArchitectureLayer[];
   treeStats: TreeStats;
@@ -55,14 +64,19 @@ function buildCard({
   dna: RepositoryDna;
   security: SecurityAnalysis;
 }): TradeCardData {
-  if (kind === "guardian") {
+  const creature = creatures.find(({ id }) => id === genome.kind) ?? creatures[0];
+  const identity = {
+    title: repo.name,
+    subtitle: `${repo.fullName} · autoforged #${genome.serial}`,
+    number: `${creature.serial}-${genome.serial.slice(-4)}`,
+    hp: genome.power,
+    rarity: genome.rarity,
+  };
+
+  if (genome.kind === "guardian") {
     return {
-      title: repo.name,
-      subtitle: `${repo.fullName} · structural security edition`,
-      number: "SEC-002",
+      ...identity,
       type: "guardian",
-      hp: security.cardPower,
-      rarity: security.riskyPaths.length ? "alert rare" : "shield rare",
       accent: "#34d399",
       glow: "#d1fae5",
       flavour: "Maps the controls and risks hidden between repository paths.",
@@ -77,16 +91,12 @@ function buildCard({
       ],
     };
   }
-  if (kind === "alchemist") {
+  if (genome.kind === "alchemist") {
     return {
-      title: repo.name,
-      subtitle: `${repo.fullName} · code composition edition`,
-      number: "MIX-003",
+      ...identity,
       type: "craft",
-      hp: composition.diversityScore,
-      rarity: "prismatic",
-      accent: "#a78bfa",
-      glow: "#ede9fe",
+      accent: "#f59e0b",
+      glow: "#fef3c7",
       flavour: "Turns a language mix into one readable structural signature.",
       stats: [
         { label: "diversity", value: `${Math.round(composition.diversityScore)}%` },
@@ -103,14 +113,10 @@ function buildCard({
       ],
     };
   }
-  if (kind === "sprinter") {
+  if (genome.kind === "sprinter") {
     return {
-      title: repo.name,
-      subtitle: `${repo.fullName} · activity pulse edition`,
-      number: "RUN-004",
+      ...identity,
       type: "momentum",
-      hp: Math.min(100, streak.activeDays * 8 + streak.longest * 5),
-      rarity: "kinetic",
       accent: "#fb7185",
       glow: "#ffe4e6",
       flavour: "Reads work rhythm from sampled days instead of rewarding raw volume.",
@@ -126,12 +132,8 @@ function buildCard({
     };
   }
   return {
-    title: repo.name,
-    subtitle: `${repo.fullName} · architecture edition`,
-    number: "ARC-001",
+    ...identity,
     type: "architect",
-    hp: Math.min(100, architecture.length * 12 + Math.round(Math.log10(treeStats.files + 1) * 18)),
-    rarity: architecture.length >= 5 ? "holo rare" : "field rare",
     accent: "#38bdf8",
     glow: "#dbeafe",
     flavour: "Builds a navigable world from real paths and responsibility boundaries.",
@@ -173,13 +175,26 @@ export function RepoDeck({
   security: SecurityAnalysis;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [kind, setKind] = useState<CardKind>("architect");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
-  const data = useMemo(
-    () => buildCard({ kind, repo, architecture, treeStats, composition, streak, dna, security }),
-    [kind, repo, architecture, treeStats, composition, streak, dna, security],
+  const genome = useMemo(
+    () =>
+      forgeCard({
+        repository: repo.fullName,
+        architectureLayers: architecture.length,
+        treeStats,
+        composition,
+        streak,
+        dna,
+        security,
+      }),
+    [repo.fullName, architecture.length, treeStats, composition, streak, dna, security],
   );
-  const filename = `${repo.name}-${kind}-card.svg`;
+  const creature = creatures.find(({ id }) => id === genome.kind) ?? creatures[0];
+  const data = useMemo(
+    () => buildCard({ genome, repo, architecture, treeStats, composition, streak, dna, security }),
+    [genome, repo, architecture, treeStats, composition, streak, dna, security],
+  );
+  const filename = `${repo.name}-${genome.serial.toLowerCase()}.svg`;
   const insightUrl = `https://share.keysi.dev/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/insights/${encodeURIComponent(repo.defaultBranch)}`;
 
   const download = () => {
@@ -195,7 +210,7 @@ export function RepoDeck({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`[![${repo.fullName} trading card](./${filename})](${insightUrl})`);
+      await navigator.clipboard.writeText(`[![${repo.fullName} code creature](./${filename})](${insightUrl})`);
       setCopyState("copied");
       window.setTimeout(() => setCopyState("idle"), 2000);
     } catch {
@@ -207,45 +222,58 @@ export function RepoDeck({
     <section className="overflow-hidden rounded-[2rem] border-2 bg-rose-50 shadow-[7px_7px_0_0_currentColor] dark:bg-rose-950/20">
       <div className="relative border-b-2 bg-[linear-gradient(120deg,var(--color-rose-200),var(--color-amber-100),var(--color-violet-200))] p-5 text-slate-950 dark:bg-[linear-gradient(120deg,#4c1d2d,#4a3718,#39265d)] dark:text-white md:p-7">
         <Sparkles className="absolute right-8 top-7 size-9 rotate-12 text-violet-600 dark:text-violet-300" />
-        <p className="text-xs font-black uppercase tracking-[0.18em]">Collectible lab</p>
-        <h2 className="mt-2 text-3xl font-black tracking-tight">3D repository cards</h2>
-        <p className="mt-2 text-sm font-black opacity-75">Move it. Evolve it. Download it.</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em]">Autoforged collectible</p>
+        <h2 className="mt-2 text-3xl font-black tracking-tight">Meet your code creature</h2>
+        <p className="mt-2 text-sm font-black opacity-75">Your repository signals chose this evolution.</p>
       </div>
       <div className="grid gap-7 p-4 md:p-7 xl:grid-cols-[20rem_minmax(22rem,32rem)_1fr]">
-        <fieldset>
-          <legend className="mb-3 text-sm font-black">Choose an evolution</legend>
-          <div className="space-y-3">
-            {choices.map((choice, index) => (
-              <label
-                key={choice.id}
-                className={`block cursor-pointer rounded-2xl border-2 p-4 text-slate-950 transition hover:-translate-y-1 hover:rotate-1 ${choice.colour} ${
-                  kind === choice.id ? "-rotate-1 shadow-[5px_5px_0_0_currentColor] ring-2 ring-foreground" : ""
-                }`}
+        <aside
+          aria-label="Creature genome"
+          className="self-center rounded-[1.75rem] border-2 bg-amber-50 p-5 text-slate-950 shadow-[5px_5px_0_0_currentColor]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[10px] font-black uppercase tracking-[0.18em]">Creature genome</p>
+            <span className="rounded-full border-2 bg-white px-2.5 py-1 text-[10px] font-black uppercase">
+              generated
+            </span>
+          </div>
+          <h3 className="mt-3 text-2xl font-black">{creature.label}</h3>
+          <p className="mt-1 text-xs font-bold leading-5 opacity-70">{creature.detail}</p>
+          <div className="mt-5 space-y-3">
+            {creatures.map((candidate) => (
+              <div
+                key={candidate.id}
+                className={genome.kind === candidate.id ? "rounded-xl bg-white p-2 ring-2 ring-slate-950" : "px-2"}
               >
-                <input
-                  className="sr-only"
-                  type="radio"
-                  name="repo-card"
-                  checked={kind === choice.id}
-                  onChange={() => setKind(choice.id)}
-                />
-                <span className="text-[10px] font-black uppercase tracking-widest">
-                  Card {String(index + 1).padStart(2, "0")}
-                </span>
-                <strong className="mt-1 block text-lg font-black">{choice.label}</strong>
-                <span className="mt-1 block text-xs opacity-70">{choice.detail}</span>
-              </label>
+                <div className="mb-1 flex items-center justify-between gap-3 text-[11px] font-black">
+                  <span>{candidate.label}</span>
+                  <span>{genome.scores[candidate.id]}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full border border-slate-950 bg-white">
+                  <div className={`h-full ${candidate.meter}`} style={{ width: `${genome.scores[candidate.id]}%` }} />
+                </div>
+              </div>
             ))}
           </div>
-        </fieldset>
+          <div className="mt-5 border-t-2 border-dashed border-slate-900 pt-4 text-[10px] font-black uppercase tracking-wider">
+            <div className="flex justify-between gap-3">
+              <span>Genome</span>
+              <span>#{genome.serial}</span>
+            </div>
+            <code className="mt-2 block break-all rounded-lg bg-white px-2 py-1.5 text-[9px]">{dna.fingerprint}</code>
+          </div>
+        </aside>
         <div className="mx-auto w-full max-w-[32rem]">
           <Card3D>
             <TradeCard data={data} svgRef={svgRef} />
           </Card3D>
         </div>
         <div className="self-center rounded-[1.75rem] border-2 bg-background p-5 shadow-[5px_5px_0_0_currentColor]">
-          <p className="text-xs font-black text-muted-foreground">Export</p>
-          <h3 className="mt-2 text-2xl font-black">Take the card</h3>
+          <p className="text-xs font-black text-muted-foreground">Yours to keep</p>
+          <h3 className="mt-2 text-2xl font-black">Take it with you</h3>
+          <p className="mt-2 text-xs font-semibold leading-5 text-muted-foreground">
+            Forged from architecture, security, stack balance and commit rhythm.
+          </p>
           <div className="mt-5 grid gap-3">
             <Button className="h-11 rounded-xl border-2 text-sm shadow-[3px_3px_0_0_currentColor]" onClick={download}>
               <Download /> Download SVG

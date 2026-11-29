@@ -68,8 +68,8 @@ export function ProfileView({ username }: { username: string }) {
     },
     {
       id: "deck",
-      label: "Trading cards",
-      detail: "Collectible profile deck",
+      label: "Alter ego",
+      detail: "Collectible profile forms",
       icon: Images,
       colour: "border-rose-500 bg-rose-100",
     },
@@ -96,7 +96,7 @@ export function ProfileView({ username }: { username: string }) {
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em]">
                 {user.type === "Organization" ? <Building2 className="size-4" /> : <UserRound className="size-4" />}
-                {user.type} field guide
+                {user.type} playground
               </p>
               <h1 className="mt-2 truncate text-4xl font-black tracking-tight md:text-6xl">
                 {user.name ?? user.login}

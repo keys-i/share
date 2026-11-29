@@ -140,7 +140,7 @@ export function ProfileDeck({ user, repos }: { user: GitHubUser; repos: ProfileR
     <section className="grid gap-7 xl:grid-cols-[18rem_minmax(22rem,32rem)_1fr]">
       <div className="xl:col-span-3">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-violet-600">Collectible profile set</p>
-        <h2 className="mt-1 text-3xl font-black tracking-tight">Profile trading cards</h2>
+        <h2 className="mt-1 text-3xl font-black tracking-tight">Meet your GitHub alter ego</h2>
       </div>
       <fieldset>
         <legend className="mb-3 text-sm font-black">Choose a profile evolution</legend>
