@@ -8,13 +8,18 @@ export type ArchitectureLayer = {
   items: ArchitectureItem[];
   stats: TreeStats;
 };
+export type CompositionAnalysis = {
+  detectedLanguages: number;
+  dominantLanguage: string | null;
+  dominantShare: number;
+  effectiveLanguages: number;
+  diversityScore: number;
+};
 export type Achievement = {
-  kind: "stars" | "team" | "languages" | "branches" | "longevity" | "streak";
+  kind: "quality" | "delivery" | "documentation" | "architecture" | "diversity" | "cadence";
   title: string;
   detail: string;
 };
-
-const numberFormatter = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 const layerDefinitions: ReadonlyArray<{
   name: string;
@@ -163,60 +168,128 @@ export function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
+/**
+ * Derive concentration and diversity signals instead of repeating GitHub's language chart
+ */
+export function analyseComposition(languages: Record<string, number>): CompositionAnalysis {
+  const entries = Object.entries(languages).filter(([, bytes]) => bytes > 0);
+  const total = entries.reduce((sum, [, bytes]) => sum + bytes, 0);
+  if (!total) {
+    return {
+      detectedLanguages: 0,
+      dominantLanguage: null,
+      dominantShare: 0,
+      effectiveLanguages: 0,
+      diversityScore: 0,
+    };
+  }
+
+  let entropy = 0;
+  let squaredShares = 0;
+  let dominantLanguage: string | null = null;
+  let dominantShare = 0;
+  for (const [language, bytes] of entries) {
+    const share = bytes / total;
+    entropy -= share * Math.log(share);
+    squaredShares += share * share;
+    if (share > dominantShare) {
+      dominantLanguage = language;
+      dominantShare = share;
+    }
+  }
+  return {
+    detectedLanguages: entries.length,
+    dominantLanguage,
+    dominantShare: dominantShare * 100,
+    effectiveLanguages: Math.exp(entropy),
+    diversityScore: (1 - squaredShares) * 100,
+  };
+}
+
 export function buildAchievements({
-  repo,
-  contributorCount,
-  languageCount,
-  branchCount,
+  architecture,
+  treeStats,
+  composition,
   currentStreak,
-  now = Date.now(),
 }: {
-  repo: RepoInfo;
-  contributorCount: number;
-  languageCount: number;
-  branchCount: number;
+  architecture: ArchitectureLayer[];
+  treeStats: TreeStats;
+  composition: CompositionAnalysis;
   currentStreak: number;
-  now?: number;
 }): Achievement[] {
-  const age = repo.createdAt ? Math.max(0, Math.floor((now - Date.parse(repo.createdAt)) / 31_556_952_000)) : 0;
+  const quality = architecture.find(({ name }) => name === "Quality");
+  const delivery = architecture.find(({ name }) => name === "Delivery");
+  const documentation = architecture.find(({ name }) => name === "Documentation");
   return [
-    (repo.stars ?? 0) >= 100
-      ? { kind: "stars", title: "Star collector", detail: `${numberFormatter.format(repo.stars ?? 0)} stars` }
+    quality
+      ? {
+          kind: "quality",
+          title: "Quality-minded",
+          detail: `${quality.stats.files} quality files across ${quality.items.length} roots`,
+        }
       : null,
-    contributorCount >= 10 ? { kind: "team", title: "Team project", detail: `${contributorCount} contributors` } : null,
-    languageCount >= 4 ? { kind: "languages", title: "Polyglot", detail: `${languageCount} visible languages` } : null,
-    branchCount >= 5 ? { kind: "branches", title: "Branching out", detail: `${branchCount} branches` } : null,
-    age >= 3 ? { kind: "longevity", title: "Long runner", detail: `${age} years maintained` } : null,
-    currentStreak >= 3 ? { kind: "streak", title: "On a streak", detail: `${currentStreak} active days` } : null,
+    delivery
+      ? {
+          kind: "delivery",
+          title: "Delivery-aware",
+          detail: `${delivery.items.length} automation and delivery roots`,
+        }
+      : null,
+    documentation
+      ? {
+          kind: "documentation",
+          title: "Knowledge mapped",
+          detail: `${documentation.stats.files} documentation files`,
+        }
+      : null,
+    architecture.length >= 4 && treeStats.files > 0
+      ? {
+          kind: "architecture",
+          title: "Layered system",
+          detail: `${architecture.length} inferred responsibility layers`,
+        }
+      : null,
+    composition.diversityScore >= 35
+      ? {
+          kind: "diversity",
+          title: "Balanced stack",
+          detail: `${composition.diversityScore.toFixed(0)}% code diversity score`,
+        }
+      : null,
+    currentStreak >= 3
+      ? { kind: "cadence", title: "Steady cadence", detail: `${currentStreak} consecutive active days` }
+      : null,
   ].filter((achievement): achievement is Achievement => achievement !== null);
 }
 
 /**
- * Produce portable Markdown with no external image or card dependencies
+ * Produce portable Markdown containing derived analysis rather than GitHub profile statistics
  */
 export function createReadmeSummary(
   repo: RepoInfo,
-  languages: Record<string, number>,
-  totalCommits: number,
-  contributorCount: number,
-  branchCount: number,
+  architecture: ArchitectureLayer[],
+  treeStats: TreeStats,
+  composition: CompositionAnalysis,
+  streak: { activeDays: number; current: number; longest: number },
+  truncated: boolean,
 ) {
-  const languageList = Object.entries(languages)
-    .sort(([, left], [, right]) => right - left)
-    .slice(0, 5)
-    .map(([language]) => language)
-    .join(", ");
+  const qualityFiles = architecture.find(({ name }) => name === "Quality")?.stats.files ?? 0;
+  const deliveryRoots = architecture.find(({ name }) => name === "Delivery")?.items.length ?? 0;
+  const qualityShare = treeStats.files ? (qualityFiles / treeStats.files) * 100 : 0;
+  const qualityLabel = qualityFiles === 1 ? "file" : "files";
   return [
-    `## ${repo.fullName}`,
+    `## ${repo.fullName} architecture analysis`,
     "",
-    repo.description ?? "Repository overview",
+    repo.description ?? "Repository architecture overview",
     "",
-    "| Stars | Forks | Commits | Contributors | Branches |",
-    "| ---: | ---: | ---: | ---: | ---: |",
-    `| ${repo.stars ?? 0} | ${repo.forks ?? 0} | ${totalCommits} | ${contributorCount} | ${branchCount} |`,
+    `- **Structure:** ${treeStats.files} files and ${treeStats.folders} folders across ${architecture.length} inferred responsibility layers`,
+    `- **Quality footprint:** ${qualityFiles} conventional quality ${qualityLabel} (${qualityShare.toFixed(1)}% of mapped files)`,
+    `- **Delivery surface:** ${deliveryRoots} automation or delivery roots`,
+    `- **Code diversity:** ${composition.diversityScore.toFixed(0)}% diversity with ${composition.effectiveLanguages.toFixed(1)} effective languages`,
+    `- **Activity cadence:** ${streak.current} current and ${streak.longest} longest consecutive active days in the ${streak.activeDays}-day sample`,
+    truncated ? "- **Scope:** GitHub truncated this very large repository tree, so structural values are partial" : "",
     "",
-    languageList ? `**Main languages:** ${languageList}` : "",
-    `**Explore:** https://share.keysi.dev/${repo.fullName}/insights/${repo.defaultBranch}`,
+    `**Explore the interactive analysis:** https://share.keysi.dev/${repo.fullName}/insights/${repo.defaultBranch}`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -1,15 +1,15 @@
-import { Activity, Award, Code2, GitBranch, Star, Trophy, Users } from "lucide-react";
+import { Activity, BookOpenCheck, Boxes, Code2, ShieldCheck, Trophy, Workflow } from "lucide-react";
 import { useId } from "react";
 import type { Achievement } from "@/lib/repo-insights";
 
 const achievementIcons = {
-  stars: Star,
-  team: Users,
-  languages: Code2,
-  branches: GitBranch,
-  longevity: Award,
-  streak: Activity,
-} satisfies Record<Achievement["kind"], typeof Star>;
+  quality: ShieldCheck,
+  delivery: Workflow,
+  documentation: BookOpenCheck,
+  architecture: Boxes,
+  diversity: Code2,
+  cadence: Activity,
+} satisfies Record<Achievement["kind"], typeof Trophy>;
 
 export function AchievementList({ achievements }: { achievements: Achievement[] }) {
   const titleId = useId();
@@ -43,7 +43,7 @@ export function AchievementList({ achievements }: { achievements: Achievement[] 
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Achievements unlock from repository activity, collaboration, languages and longevity
+          Derived achievements unlock from quality, delivery, documentation, architecture and activity signals
         </p>
       )}
     </section>

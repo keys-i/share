@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildArchitecture, calculateActivityStreak, createReadmeSummary, summariseTree } from "./repo-insights";
+import {
+  analyseComposition,
+  buildArchitecture,
+  calculateActivityStreak,
+  createReadmeSummary,
+  summariseTree,
+} from "./repo-insights";
 import type { CommitHistoryEntry, RepoInfo, TreeNode } from "./types/github";
 
 const tree: TreeNode[] = [
@@ -41,6 +47,17 @@ describe("repository insights analysis", () => {
     expect(layers[2].items[0]).toMatchObject({ name: "package.json", type: "blob" });
   });
 
+  it("derives concentration and diversity instead of repeating language percentages", () => {
+    const composition = analyseComposition({ TypeScript: 80, CSS: 20 });
+    expect(composition).toMatchObject({
+      detectedLanguages: 2,
+      dominantLanguage: "TypeScript",
+      dominantShare: 80,
+    });
+    expect(composition.effectiveLanguages).toBeCloseTo(1.65, 2);
+    expect(composition.diversityScore).toBeCloseTo(32, 8);
+  });
+
   it("calculates current and longest streaks from unique UTC days", () => {
     const commits = ["2026-11-29", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-25"].map(
       (date, index): CommitHistoryEntry => ({
@@ -57,7 +74,7 @@ describe("repository insights analysis", () => {
     });
   });
 
-  it("generates a same-origin README summary for the default branch", () => {
+  it("generates a same-origin README summary containing only derived analysis", () => {
     const repo = {
       owner: "keys-i",
       name: "share",
@@ -67,8 +84,18 @@ describe("repository insights analysis", () => {
       stars: 5,
       forks: 2,
     } satisfies RepoInfo;
-    const markdown = createReadmeSummary(repo, { TypeScript: 100, CSS: 20 }, 30, 4, 2);
-    expect(markdown).toContain("| 5 | 2 | 30 | 4 | 2 |");
+    const architecture = buildArchitecture(tree);
+    const markdown = createReadmeSummary(
+      repo,
+      architecture,
+      summariseTree(tree),
+      analyseComposition({ TypeScript: 80, CSS: 20 }),
+      { activeDays: 4, current: 3, longest: 3 },
+      false,
+    );
+    expect(markdown).toContain("**Quality footprint:** 1 conventional quality file");
+    expect(markdown).not.toContain("Stars");
+    expect(markdown).not.toContain("Forks");
     expect(markdown).toContain("https://share.keysi.dev/keys-i/share/insights/main");
   });
 });

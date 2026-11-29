@@ -314,7 +314,7 @@ function RepositoryBrowser() {
   const { data: totalCommitCount } = useQuery({
     queryKey: ["getTotalCommitCount", owner, repo, currentBranch, githubToken],
     queryFn: () => getTotalCommitCount(owner, repo, currentBranch as string, githubToken),
-    enabled: Boolean(currentBranch && owner && repo && repoInfo),
+    enabled: Boolean(!isInsightsView && currentBranch && owner && repo && repoInfo),
   });
 
   // Fetch commit history when showing commits view
@@ -611,10 +611,6 @@ function RepositoryBrowser() {
           tree={insightsTree?.tree ?? []}
           treeTruncated={insightsTree?.truncated ?? false}
           languages={insightsLanguages}
-          contributors={contributorsData?.contributors ?? []}
-          totalContributors={contributorsData?.totalCount ?? 0}
-          branchCount={branchesData?.length ?? 0}
-          totalCommits={totalCommitCount ?? 0}
           recentCommits={insightsActivity?.commits ?? []}
           isLoading={isInsightsTreeLoading || isInsightsActivityLoading}
           onOpenPath={handleInsightPath}
